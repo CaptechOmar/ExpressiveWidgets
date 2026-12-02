@@ -32,6 +32,11 @@ object MusicStore {
             .apply()
     }
 
+    /** Nothing is playing any more; the last track stays visible but is no longer shown as playing. */
+    fun markStopped(context: Context) {
+        sp(context).edit().putBoolean("playing", false).apply()
+    }
+
     fun hasArt(context: Context) = artFile(context).exists()
 
     fun saveArt(context: Context, bitmap: Bitmap?) {
@@ -69,6 +74,18 @@ object MusicStore {
 }
 
 object MediaAccess {
+    /** Asks Android to bind the media listener again if notification access is on but the service isn't running. */
+    fun requestRebind(context: Context) {
+        try {
+            if (isEnabled(context)) {
+                android.service.notification.NotificationListenerService.requestRebind(
+                    android.content.ComponentName(context, MediaListenerService::class.java),
+                )
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
     fun isEnabled(context: Context): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 }

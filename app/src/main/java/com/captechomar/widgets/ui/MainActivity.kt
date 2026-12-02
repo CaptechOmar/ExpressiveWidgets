@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         refresh++
         com.captechomar.widgets.music.ArtFallback.refreshWallpaper(this)
+        com.captechomar.widgets.music.MediaAccess.requestRebind(this)
         WidgetUpdater.updateAll(this)
     }
 }

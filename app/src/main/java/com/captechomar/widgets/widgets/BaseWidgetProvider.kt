@@ -9,6 +9,8 @@ import com.captechomar.widgets.data.WidgetPrefs
 abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        // the music widget depends on the media listener; reconnect it if the phone dropped it
+        if (kind === MusicKind) com.captechomar.widgets.music.MediaAccess.requestRebind(context)
         appWidgetIds.forEach { WidgetUpdater.update(context, kind, it) }
     }
 
