@@ -95,9 +95,9 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
     DisposableEffect(Unit) { onDispose { onMode(0) } }
     // Pages are layered: the page on top, with the page it returns to always composed beneath it.
     // Opening fades the new page in over the old one; going back (gesture or button) slides the top page away.
-    val back = remember { androidx.compose.animation.core.Animatable(0f) }
+    val backP = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     // how far the top page has left; unlike [back] it never overshoots, so the page can't fade out and back in
-    val leave = remember { androidx.compose.animation.core.Animatable(0f) }
+    val leaveP = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var backEdgeRight by remember { mutableStateOf(false) }
     var committing by remember { mutableStateOf(false) }
     var instant by remember { mutableStateOf(true) }
@@ -116,29 +116,32 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
     suspend fun commitPop() {
         committing = true
         kotlinx.coroutines.coroutineScope {
-            launch { leave.animateTo(1f, androidx.compose.animation.core.tween(170)) }
-            back.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 650f))
+            launch { androidx.compose.animation.core.animate(leaveP.floatValue, 1f, animationSpec = androidx.compose.animation.core.tween(170)) { v, _ -> leaveP.floatValue = v } }
+            androidx.compose.animation.core.animate(backP.floatValue, 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 800f)) { v, _ -> backP.floatValue = v }
         }
         // the page beneath becomes the top page in the same frame, so nothing flashes
-        instant = true
-        if (toolKey != null) toolKey = null else categoryId = null
-        back.snapTo(0f)
-        leave.snapTo(0f)
-        committing = false
+        // one snapshot: the page beneath becomes the top page and the animation resets in the same frame, so nothing flashes
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            instant = true
+            if (toolKey != null) toolKey = null else categoryId = null
+            backP.floatValue = 0f
+            leaveP.floatValue = 0f
+            committing = false
+        }
     }
     PredictiveBackHandler(enabled = category != null) { events ->
         try {
             events.collect { e ->
                 backEdgeRight = e.swipeEdge == androidx.activity.BackEventCompat.EDGE_RIGHT
-                back.snapTo(e.progress)
-                leave.snapTo(e.progress)
+                backP.floatValue = e.progress
+                leaveP.floatValue = e.progress
             }
             commitPop()
         } catch (c: CancellationException) {
             committing = false
             scope.launch {
-                launch { leave.animateTo(0f, androidx.compose.animation.core.tween(180)) }
-                back.animateTo(0f, androidx.compose.animation.core.tween(180))
+                launch { androidx.compose.animation.core.animate(leaveP.floatValue, 0f, animationSpec = androidx.compose.animation.core.tween(180)) { v, _ -> leaveP.floatValue = v } }
+                androidx.compose.animation.core.animate(backP.floatValue, 0f, animationSpec = androidx.compose.animation.core.tween(180)) { v, _ -> backP.floatValue = v }
             }
             throw c
         }
@@ -180,9 +183,9 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            val p = back.value
+                            val p = backP.floatValue
                             if (isTop) {
-                                val lv = leave.value.coerceIn(0f, 1f)
+                                val lv = leaveP.floatValue.coerceIn(0f, 1f)
                                 // the page being left shrinks, slides toward the edge and fades
                                 val scale = (0.94f + 0.06f * enter.value) * (1f - 0.1f * lv)
                                 scaleX = scale; scaleY = scale
