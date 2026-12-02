@@ -114,6 +114,7 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     suspend fun commitPop() {
+        if (committing) return
         committing = true
         kotlinx.coroutines.coroutineScope {
             launch { androidx.compose.animation.core.animate(leaveP.floatValue, 1f, animationSpec = androidx.compose.animation.core.tween(170)) { v, _ -> leaveP.floatValue = v } }
@@ -136,9 +137,10 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
                 backP.floatValue = e.progress
                 leaveP.floatValue = e.progress
             }
-            commitPop()
+            // the pop runs in our own scope, so the back handler being cancelled or called twice can't cut it short
+            if (!committing) scope.launch { commitPop() }
         } catch (c: CancellationException) {
-            committing = false
+            if (committing) throw c
             scope.launch {
                 launch { androidx.compose.animation.core.animate(leaveP.floatValue, 0f, animationSpec = androidx.compose.animation.core.tween(180)) { v, _ -> leaveP.floatValue = v } }
                 androidx.compose.animation.core.animate(backP.floatValue, 0f, animationSpec = androidx.compose.animation.core.tween(180)) { v, _ -> backP.floatValue = v }
