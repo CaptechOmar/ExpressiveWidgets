@@ -113,7 +113,7 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
 
     suspend fun commitPop() {
         committing = true
-        back.animateTo(1f, androidx.compose.animation.core.tween(150))
+        back.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 650f))
         // the page beneath becomes the top page in the same frame, so nothing flashes
         instant = true
         if (toolKey != null) toolKey = null else categoryId = null
@@ -151,29 +151,47 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
         )
     }
 
+    // The pages form a stack: tiles, then a category, then a tool. Only the top two are drawn, and each keeps its
+    // own composition (scroll position, state) for as long as it is in the stack, so nothing is rebuilt or flashes
+    // when the page on top goes away.
+    val stack = listOfNotNull(
+        Pair<String?, String?>(null, null),
+        categoryId?.let { Pair<String?, String?>(it, null) },
+        toolKey?.let { Pair<String?, String?>(categoryId, it) },
+    )
+    val shown = stack.takeLast(2)
     Box(Modifier.fillMaxSize()) {
-        if (categoryId != null) {
-            Box(Modifier.fillMaxSize()) { if (toolKey != null) Page(categoryId, null) else Page(null, null) }
-        }
-        key(categoryId, toolKey) {
-            val enter = remember { androidx.compose.animation.core.Animatable(if (instant) 1f else 0f) }
-            LaunchedEffect(Unit) { if (enter.value < 1f) enter.animateTo(1f, androidx.compose.animation.core.tween(220)) }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val p = back.value
-                        val scale = (0.94f + 0.06f * enter.value) * (1f - 0.1f * p)
-                        scaleX = scale; scaleY = scale
-                        translationX = (if (backEdgeRight) -1f else 1f) * size.width * 0.06f * p
-                        alpha = if (committing) 1f - p else enter.value
-                        shape = RoundedCornerShape(28.dp)
-                        clip = p > 0f || enter.value < 1f
-                    }
-                    .background(MaterialTheme.colorScheme.background)
-                    // blank space must not let taps through to the page underneath
-                    .pointerInput(Unit) { detectTapGestures { } },
-            ) { Page(categoryId, toolKey) }
+        shown.forEachIndexed { index, pg ->
+            val isTop = index == shown.lastIndex
+            key(pg) {
+                val enter = remember { androidx.compose.animation.core.Animatable(if (instant || !isTop) 1f else 0f) }
+                LaunchedEffect(Unit) { if (enter.value < 1f) enter.animateTo(1f, androidx.compose.animation.core.tween(220)) }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val p = back.value
+                            if (isTop && shown.size > 0) {
+                                // the page being left shrinks, slides toward the edge and fades
+                                val scale = (0.94f + 0.06f * enter.value) * (1f - 0.1f * p.coerceIn(0f, 1f))
+                                scaleX = scale; scaleY = scale
+                                translationX = (if (backEdgeRight) -1f else 1f) * size.width * 0.06f * p.coerceIn(0f, 1f)
+                                alpha = (if (committing) 1f - p else enter.value).coerceIn(0f, 1f)
+                                shape = RoundedCornerShape(28.dp)
+                                clip = p > 0f || enter.value < 1f
+                            } else {
+                                // the page underneath waits shrunken and pops up to full size as the top page leaves
+                                val scale = 0.92f + 0.08f * p
+                                scaleX = scale; scaleY = scale
+                                shape = RoundedCornerShape(28.dp)
+                                clip = p < 1f
+                            }
+                        }
+                        .background(MaterialTheme.colorScheme.background)
+                        // blank space must not let taps through to the page underneath
+                        .pointerInput(Unit) { detectTapGestures { } },
+                ) { Page(pg.first, pg.second) }
+            }
         }
     }
 }
