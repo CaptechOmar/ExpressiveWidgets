@@ -8,6 +8,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
@@ -86,37 +93,37 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(pendingTool) { if (pendingTool != null) tab = 1 }
                 var searching by remember { mutableStateOf(false) }
                 var toolsReset by remember { mutableIntStateOf(0) }
-                val wide = LocalConfiguration.current.screenWidthDp >= 720
+                val cfg = LocalConfiguration.current
+                // tablets get a side rail; phones keep the floating bar even when rotated
+                val railMode = cfg.smallestScreenWidthDp >= 600
+                // only a tablet in landscape gets the wide layouts; in portrait everything is as on a phone
+                val landscapeWide = railMode && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 720
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                   Box(Modifier.fillMaxSize()) {
-                    if (wide) {
-                        // tablet or landscape: a rail on the left, hidden only by a full-screen tool
+                    if (railMode) {
                         val fullScreen = tab == 1 && toolMode == 2
                         Row(Modifier.fillMaxSize()) {
                             if (!fullScreen) {
                                 Column(
-                                    Modifier.fillMaxHeight().safeDrawingPadding().padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                                    Modifier.fillMaxHeight()
+                                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Top + WindowInsetsSides.Bottom))
+                                        .width(88.dp).padding(top = 20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Surface(shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
-                                        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            NavItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0, labelAlways = true, modifier = Modifier.width(156.dp)) { tab = 0 }
-                                            NavItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1, labelAlways = true, modifier = Modifier.width(156.dp)) { if (tab == 1) toolsReset++ else tab = 1 }
-                                        }
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 8.dp,
-                                        modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).clickable { searching = true },
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(painterResource(R.drawable.sci_lucide_search), contentDescription = "Search tools", tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                                        }
-                                    }
+                                    RailItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
+                                    RailItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1) { if (tab == 1) toolsReset++ else tab = 1 }
+                                    RailItem("Search", R.drawable.sci_lucide_search, R.drawable.sci_lucide_search, false) { searching = true }
                                 }
                             }
-                            Box(Modifier.weight(1f).fillMaxHeight().then(if (fullScreen) Modifier else Modifier.systemBarsPadding())) {
-                                if (tab == 0) WidgetsTab(refresh, wide = true) else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset) { toolMode = it }
+                            Box(
+                                Modifier.weight(1f).fillMaxHeight().then(
+                                    if (fullScreen) Modifier
+                                    else Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom))
+                                ),
+                            ) {
+                                if (tab == 0) WidgetsTab(refresh, wide = landscapeWide)
+                                else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset, wideLayout = landscapeWide) { toolMode = it }
                             }
                         }
                     } else {
@@ -319,5 +326,28 @@ private fun NavItem(
             tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         )
         if (selected || labelAlways) Text(label, style = MaterialTheme.typography.titleMedium, color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
+    }
+}
+
+/** A destination in the side rail: the icon over its name, with a filled pill behind the icon when selected. */
+@Composable
+private fun RailItem(label: String, icon: Int, iconFilled: Int, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(16.dp))
+                .background(if (selected) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(if (selected) iconFilled else icon), contentDescription = null,
+                tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            )
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) scheme.onSurface else scheme.onSurfaceVariant)
     }
 }

@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,7 +76,7 @@ private class Entry(val tool: Tool, val category: ToolCategory) {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int = 0, onMode: (Int) -> Unit) {
+fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int = 0, wideLayout: Boolean = false, onMode: (Int) -> Unit) {
     val favorites = rememberFavorites()
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var toolKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -98,7 +102,7 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
     val open = everything.firstOrNull { it.key == toolKey }?.takeIf { category != null }
 
     // on a tablet or a wide window the tools show as a list on the left and the open tool on the right
-    val wide = LocalConfiguration.current.screenWidthDp >= 720
+    val wide = wideLayout
     val split = wide && open?.tool?.fullScreen != true
     SideEffect { onMode(if (open == null) 0 else if (open.tool.fullScreen) 2 else if (wide) 0 else 1) }
     DisposableEffect(Unit) { onDispose { onMode(0) } }
@@ -197,44 +201,40 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
     val shown = stack.takeLast(2)
     if (split) {
         BackHandler(enabled = categoryId != null) { if (toolKey != null) toolKey = null else categoryId = null }
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.width(380.dp).fillMaxHeight()) {
-                ToolsPages(
-                    category, null, rows, favoriteEntries, favoritesCategory, favorites,
-                    { id -> categoryId = id; toolKey = null },
-                    { id -> toolKey = id },
-                    selectedKey = toolKey,
-                )
-            }
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val toolOpen = open != null
+            val listWidth by animateDpAsState(if (toolOpen) 380.dp else maxWidth, androidx.compose.animation.core.tween(320), label = "list")
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.width(listWidth).fillMaxHeight()) {
+                    ToolsPages(
+                        category, null, rows, favoriteEntries, favoritesCategory, favorites,
+                        { id -> categoryId = id; toolKey = null },
+                        { id -> toolKey = id },
+                        selectedKey = toolKey,
+                        adaptive = true,
+                        singleColumn = toolOpen,
+                    )
+                }
                 val o = open
-                if (o == null) {
-                    Column(
-                        Modifier.fillMaxSize().padding(32.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(painterResource(R.drawable.tab_tools), null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            if (category == null) "Pick a category, then a tool." else "Pick a tool from the list.",
-                            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                        )
-                    }
-                } else key(o.key) {
-                    val title = if (o.tool.id == "level" && LevelFlip.on) "Flip to Align" else o.tool.title
-                    if (o.tool.fill) {
-                        Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 16.dp, top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PageHeader(title, onBack = null, iconRes = o.tool.iconRes) { FavoriteButton(o.key in favorites.keys) { favorites.toggle(o.key) } }
-                            Box(Modifier.weight(1f).fillMaxWidth()) { o.tool.content() }
-                        }
-                    } else {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Column(
-                                Modifier.widthIn(max = 860.dp).fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
+                if (o != null) key(o.key) {
+                    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) { shown.animateTo(1f, androidx.compose.animation.core.tween(280, delayMillis = 120)) }
+                    Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = shown.value }) {
+                        val title = if (o.tool.id == "level" && LevelFlip.on) "Flip to Align" else o.tool.title
+                        if (o.tool.fill) {
+                            Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 16.dp, top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 PageHeader(title, onBack = null, iconRes = o.tool.iconRes) { FavoriteButton(o.key in favorites.keys) { favorites.toggle(o.key) } }
-                                o.tool.content()
+                                Box(Modifier.weight(1f).fillMaxWidth()) { o.tool.content() }
+                            }
+                        } else {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(
+                                    Modifier.widthIn(max = 860.dp).fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    PageHeader(title, onBack = null, iconRes = o.tool.iconRes) { FavoriteButton(o.key in favorites.keys) { favorites.toggle(o.key) } }
+                                    o.tool.content()
+                                }
                             }
                         }
                     }
@@ -291,6 +291,8 @@ private fun ToolsPages(
     setCategory: (String?) -> Unit,
     setTool: (String?) -> Unit,
     selectedKey: String? = null,
+    adaptive: Boolean = false,
+    singleColumn: Boolean = false,
 ) {
 
     if (open != null && open.tool.fullScreen) {
@@ -324,8 +326,12 @@ private fun ToolsPages(
         return
     }
 
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // phones keep two tiles or one row per line; wide windows fit as many as they comfortably can
+    val tileCols = if (adaptive && !singleColumn) (maxWidth / 230.dp).toInt().coerceIn(2, 4) else 2
+    val rowCols = if (adaptive && !singleColumn) (maxWidth / 360.dp).toInt().coerceIn(1, 3) else 1
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when {
@@ -337,30 +343,37 @@ private fun ToolsPages(
                     modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
                 )
                 val tiles = (if (favoriteEntries.isNotEmpty()) listOf(favoritesCategory) else emptyList()) + ToolCategories.all
-                tiles.chunked(2).forEachIndexed { row, pair ->
+                tiles.chunked(tileCols).forEachIndexed { row, group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEachIndexed { col, c ->
-                            CategoryTile(c, row * 2 + col, Modifier.weight(1f)) { setCategory(c.id) }
+                        group.forEachIndexed { col, c ->
+                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f)) { setCategory(c.id) }
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        repeat(tileCols - group.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
             open == null -> {
                 PageHeader(category.title, onBack = { setCategory(null) })
-                rows.forEachIndexed { i, e ->
-                    Container(
-                        Modifier
-                            .then(if (e.key == selectedKey) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(28.dp)) else Modifier)
-                            .clip(RoundedCornerShape(28.dp)).clickable { setTool(e.key) },
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            ToolShape(e.tool.iconRes, i, ROW_SHAPES[i % ROW_SHAPES.size], 56)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(e.tool.title, style = MaterialTheme.typography.titleLarge)
-                                Text(e.tool.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                rows.chunked(rowCols).forEachIndexed { r, group ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        group.forEachIndexed { c, e ->
+                            val i = r * rowCols + c
+                            Container(
+                                Modifier
+                                    .weight(1f).fillMaxHeight()
+                                    .then(if (e.key == selectedKey) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(28.dp)) else Modifier)
+                                    .clip(RoundedCornerShape(28.dp)).clickable { setTool(e.key) },
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    ToolShape(e.tool.iconRes, i, ROW_SHAPES[i % ROW_SHAPES.size], 56)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(e.tool.title, style = MaterialTheme.typography.titleLarge)
+                                        Text(e.tool.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
                             }
                         }
+                        repeat(rowCols - group.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -371,6 +384,7 @@ private fun ToolsPages(
                 open.tool.content()
             }
         }
+    }
     }
 }
 
