@@ -1,6 +1,12 @@
 package com.captechomar.widgets.ui.tools
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.coroutines.cancellation.CancellationException
@@ -91,7 +97,10 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
     }
     val open = everything.firstOrNull { it.key == toolKey }?.takeIf { category != null }
 
-    SideEffect { onMode(if (open == null) 0 else if (open.tool.fullScreen) 2 else 1) }
+    // on a tablet or a wide window the tools show as a list on the left and the open tool on the right
+    val wide = LocalConfiguration.current.screenWidthDp >= 720
+    val split = wide && open?.tool?.fullScreen != true
+    SideEffect { onMode(if (open == null) 0 else if (open.tool.fullScreen) 2 else if (wide) 0 else 1) }
     DisposableEffect(Unit) { onDispose { onMode(0) } }
     // Pages are layered: the page on top, with the page it returns to always composed beneath it.
     // Opening fades the new page in over the old one; going back (gesture or button) slides the top page away.
@@ -140,7 +149,7 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
     }
     // tapping Tools in the navigation bar while a category is open returns to the main tools page
     LaunchedEffect(resetKey) { if (resetKey > 0 && categoryId != null && toolKey == null) commitPop() }
-    PredictiveBackHandler(enabled = category != null) { events ->
+    PredictiveBackHandler(enabled = category != null && !split) { events ->
         try {
             events.collect { e ->
                 if (committing) return@collect
@@ -186,7 +195,53 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
         toolKey?.let { Pair<String?, String?>(categoryId, it) },
     )
     val shown = stack.takeLast(2)
-    Box(Modifier.fillMaxSize()) {
+    if (split) {
+        BackHandler(enabled = categoryId != null) { if (toolKey != null) toolKey = null else categoryId = null }
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.width(380.dp).fillMaxHeight()) {
+                ToolsPages(
+                    category, null, rows, favoriteEntries, favoritesCategory, favorites,
+                    { id -> categoryId = id; toolKey = null },
+                    { id -> toolKey = id },
+                    selectedKey = toolKey,
+                )
+            }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                val o = open
+                if (o == null) {
+                    Column(
+                        Modifier.fillMaxSize().padding(32.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(painterResource(R.drawable.tab_tools), null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (category == null) "Pick a category, then a tool." else "Pick a tool from the list.",
+                            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                        )
+                    }
+                } else key(o.key) {
+                    val title = if (o.tool.id == "level" && LevelFlip.on) "Flip to Align" else o.tool.title
+                    if (o.tool.fill) {
+                        Column(Modifier.fillMaxSize().padding(start = 8.dp, end = 16.dp, top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PageHeader(title, onBack = null, iconRes = o.tool.iconRes) { FavoriteButton(o.key in favorites.keys) { favorites.toggle(o.key) } }
+                            Box(Modifier.weight(1f).fillMaxWidth()) { o.tool.content() }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                Modifier.widthIn(max = 860.dp).fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                PageHeader(title, onBack = null, iconRes = o.tool.iconRes) { FavoriteButton(o.key in favorites.keys) { favorites.toggle(o.key) } }
+                                o.tool.content()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else Box(Modifier.fillMaxSize()) {
         shown.forEachIndexed { index, pg ->
             val isTop = index == shown.lastIndex
             key(pg) {
@@ -235,6 +290,7 @@ private fun ToolsPages(
     favorites: Favorites,
     setCategory: (String?) -> Unit,
     setTool: (String?) -> Unit,
+    selectedKey: String? = null,
 ) {
 
     if (open != null && open.tool.fullScreen) {
@@ -293,7 +349,11 @@ private fun ToolsPages(
             open == null -> {
                 PageHeader(category.title, onBack = { setCategory(null) })
                 rows.forEachIndexed { i, e ->
-                    Container(Modifier.clip(RoundedCornerShape(28.dp)).clickable { setTool(e.key) }) {
+                    Container(
+                        Modifier
+                            .then(if (e.key == selectedKey) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(28.dp)) else Modifier)
+                            .clip(RoundedCornerShape(28.dp)).clickable { setTool(e.key) },
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             ToolShape(e.tool.iconRes, i, ROW_SHAPES[i % ROW_SHAPES.size], 56)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -326,10 +386,10 @@ private fun FavoriteButton(favorite: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PageHeader(title: String, onBack: () -> Unit, iconRes: Int? = null, trailing: @Composable () -> Unit = {}) {
+private fun PageHeader(title: String, onBack: (() -> Unit)?, iconRes: Int? = null, trailing: @Composable () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(painterResource(R.drawable.tool_back), contentDescription = "Back") }
-        if (iconRes != null) Icon(painterResource(iconRes), null, Modifier.padding(start = 2.dp).size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.tool_back), contentDescription = "Back") }
+        if (iconRes != null) Icon(painterResource(iconRes), null, Modifier.padding(start = if (onBack != null) 2.dp else 12.dp).size(28.dp), tint = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp).weight(1f))
         trailing()
     }

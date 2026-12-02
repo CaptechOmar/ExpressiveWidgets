@@ -98,3 +98,27 @@ fun Row2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) {
 }
 
 fun fmt(v: Double, digits: Int = 1): String = "%.${digits}f".format(v)
+
+/**
+ * Two columns when there is room (a tablet or a wide window), one column otherwise. Tools put their fields on the left
+ * and the results on the right, so on a big screen the answer is next to the question instead of below it.
+ */
+@Composable
+fun TwoPane(
+    left: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    right: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 600.dp) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { left() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { right() }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                left()
+                right()
+            }
+        }
+    }
+}

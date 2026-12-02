@@ -31,6 +31,7 @@ private const val CM_PER_IN = 2.54
 private fun BodyInputs(
     withHeight: Boolean = true,
     withWeight: Boolean = true,
+    header: @Composable () -> Unit = {},
     result: @Composable (heightCm: Double?, weightKg: Double?, metric: Boolean) -> Unit,
 ) {
     var unit by rememberSaveable { mutableIntStateOf(0) }
@@ -40,7 +41,8 @@ private fun BodyInputs(
     var inch by rememberSaveable { mutableStateOf("") }
     var lb by rememberSaveable { mutableStateOf("") }
     val metric = unit == 0
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    TwoPane(left = {
+        header()
         Inputs {
             Choice(listOf("Metric", "Imperial"), unit) { unit = it }
             if (withHeight) {
@@ -51,6 +53,7 @@ private fun BodyInputs(
                 if (metric) NumField("Weight", kg, { kg = it }, suffix = "kg") else NumField("Weight", lb, { lb = it }, suffix = "lb")
             }
         }
+    }, right = {
         val h = if (metric) cm.toNum() else {
             val f = ft.toNum() ?: 0.0
             val i = inch.toNum() ?: 0.0
@@ -58,7 +61,7 @@ private fun BodyInputs(
         }
         val w = if (metric) kg.toNum() else lb.toNum()?.times(KG_PER_LB)
         result(h?.takeIf { it > 0 }, w?.takeIf { it > 0 }, metric)
-    }
+    })
 }
 
 private fun weightText(kg: Double, metric: Boolean) = if (metric) "${fmt(kg)} kg" else "${fmt(kg / KG_PER_LB)} lb"
@@ -66,9 +69,8 @@ private fun weightText(kg: Double, metric: Boolean) = if (metric) "${fmt(kg)} kg
 @Composable
 fun BmiTool() {
     var male by rememberSaveable { mutableStateOf(true) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Inputs { Choice(listOf("Male", "Female"), if (male) 0 else 1) { male = it == 0 } }
-        BodyInputs { h, w, metric ->
+    run {
+        BodyInputs(header = { Inputs { Choice(listOf("Male", "Female"), if (male) 0 else 1) { male = it == 0 } } }) { h, w, metric ->
             val dim = MaterialTheme.colorScheme.onSurfaceVariant
             if (h != null && w != null) {
                 val m = h / 100
@@ -118,12 +120,13 @@ private fun kcal(v: Double) = java.text.NumberFormat.getIntegerInstance().format
 fun BmrTool() {
     var male by rememberSaveable { mutableStateOf(true) }
     var age by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Inputs {
-            Choice(listOf("Male", "Female"), if (male) 0 else 1) { male = it == 0 }
-            NumField("Age", age, { age = it.filter { c -> c.isDigit() } }, suffix = "years")
-        }
-        BodyInputs { h, w, _ ->
+    run {
+        BodyInputs(header = {
+            Inputs {
+                Choice(listOf("Male", "Female"), if (male) 0 else 1) { male = it == 0 }
+                NumField("Age", age, { age = it.filter { c -> c.isDigit() } }, suffix = "years")
+            }
+        }) { h, w, _ ->
             val dim = MaterialTheme.colorScheme.onSurfaceVariant
             val a = age.toNum()
             if (h != null && w != null && a != null && a > 0) {
@@ -159,8 +162,9 @@ fun BmrTool() {
 @Composable
 fun HeartRateTool() {
     var age by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    TwoPane(left = {
         Inputs { NumField("Age", age, { age = it.filter { c -> c.isDigit() } }, suffix = "years") }
+    }, right = {
         val a = age.toNum()
         if (a != null && a in 1.0..120.0) {
             val max = 220 - a
@@ -172,7 +176,7 @@ fun HeartRateTool() {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else Text("Enter your age.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    })
 }
 
 @Composable

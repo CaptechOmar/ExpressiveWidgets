@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -84,8 +86,40 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(pendingTool) { if (pendingTool != null) tab = 1 }
                 var searching by remember { mutableStateOf(false) }
                 var toolsReset by remember { mutableIntStateOf(0) }
+                val wide = LocalConfiguration.current.screenWidthDp >= 720
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                   Box(Modifier.fillMaxSize()) {
+                    if (wide) {
+                        // tablet or landscape: a rail on the left, hidden only by a full-screen tool
+                        val fullScreen = tab == 1 && toolMode == 2
+                        Row(Modifier.fillMaxSize()) {
+                            if (!fullScreen) {
+                                Column(
+                                    Modifier.fillMaxHeight().safeDrawingPadding().padding(start = 16.dp, top = 16.dp, bottom = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Surface(shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
+                                        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            NavItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0, labelAlways = true, modifier = Modifier.width(156.dp)) { tab = 0 }
+                                            NavItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1, labelAlways = true, modifier = Modifier.width(156.dp)) { if (tab == 1) toolsReset++ else tab = 1 }
+                                        }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 8.dp,
+                                        modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).clickable { searching = true },
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(painterResource(R.drawable.sci_lucide_search), contentDescription = "Search tools", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        }
+                                    }
+                                }
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().then(if (fullScreen) Modifier else Modifier.systemBarsPadding())) {
+                                if (tab == 0) WidgetsTab(refresh, wide = true) else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset) { toolMode = it }
+                            }
+                        }
+                    } else {
                     Box(
                         if (tab == 1 && toolMode == 2) Modifier
                         else Modifier.systemBarsPadding().padding(bottom = if (inTool) 0.dp else 84.dp),
@@ -115,6 +149,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    }
                     if (searching) ToolSearch(onDismiss = { searching = false }) { key -> searching = false; pendingTool = key }
                   }
                 }
@@ -132,7 +167,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun WidgetsTab(refresh: Int) {
+private fun WidgetsTab(refresh: Int, wide: Boolean = false) {
+    if (wide) {
+        WidgetsTabWide(refresh)
+        return
+    }
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -150,6 +189,28 @@ private fun WidgetsTab(refresh: Int) {
         val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
         WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size]) }
         WidgetList(refresh)
+    }
+}
+
+/** Tablet layout: the widgets that can be added on the left, the ones already placed on the right. */
+@Composable
+private fun WidgetsTabWide(refresh: Int) {
+    val seed = rememberSaveable { Random.nextInt() }
+    val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
+    Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Widgets", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 6.dp))
+            Text(
+                "Tap Add, or long-press your home screen \u2192 Widgets. Long-press a widget to change its shape and colours.",
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+            )
+            Text("Add a widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp))
+            WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size]) }
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            WidgetList(refresh)
+        }
     }
 }
 
@@ -237,10 +298,13 @@ private fun WidgetList(refresh: Int) {
 
 /** One destination in the floating bar: an icon, and when selected a filled pill that also shows the name. */
 @Composable
-private fun NavItem(label: String, icon: Int, iconFilled: Int, selected: Boolean, onClick: () -> Unit) {
+private fun NavItem(
+    label: String, icon: Int, iconFilled: Int, selected: Boolean,
+    labelAlways: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier
+        modifier
             .animateContentSize()
             .height(56.dp)
             .clip(RoundedCornerShape(28.dp))
@@ -254,6 +318,6 @@ private fun NavItem(label: String, icon: Int, iconFilled: Int, selected: Boolean
             painterResource(if (selected) iconFilled else icon), contentDescription = label,
             tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         )
-        if (selected) Text(label, style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer)
+        if (selected || labelAlways) Text(label, style = MaterialTheme.typography.titleMedium, color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
     }
 }
