@@ -105,16 +105,12 @@ class MainActivity : ComponentActivity() {
                                     NavItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1) { if (tab == 1) toolsReset++ else tab = 1 }
                                 }
                             }
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
-                                Box(Modifier.padding(8.dp).size(56.dp), contentAlignment = Alignment.Center) {
-                                    Surface(
-                                        shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primaryContainer,
-                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(18.dp)).clickable { searching = true },
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(painterResource(R.drawable.sci_lucide_search), contentDescription = "Search tools", tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                                        }
-                                    }
+                            Surface(
+                                shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 8.dp,
+                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).clickable { searching = true },
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(painterResource(R.drawable.sci_lucide_search), contentDescription = "Search tools", tint = MaterialTheme.colorScheme.onPrimaryContainer)
                                 }
                             }
                         }
