@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -44,8 +45,10 @@ class WidgetConfigActivity : ComponentActivity() {
         setContent {
             AppTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    // on a tablet the settings sit in a centered column instead of stretching edge to edge
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                     Column(
-                        modifier = Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+                        modifier = Modifier.widthIn(max = 720.dp).systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
                     ) {
                         Text("${kind.title} widget", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 16.dp))
                         val onSaved: () -> Unit = {
@@ -58,6 +61,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         else if (kind === ShortcutsKind) ShortcutsConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === WeatherKind) WeatherConfigPanel(widgetId, kind, "Done", onSaved)
                         else ConfigPanel(widgetId = widgetId, kind = kind, saveLabel = "Done", onSaved = onSaved)
+                    }
                     }
                 }
             }
