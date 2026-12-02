@@ -100,6 +100,8 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
     val leaveP = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var backEdgeRight by remember { mutableStateOf(false) }
     var committing by remember { mutableStateOf(false) }
+    // the page that is on its way out; only that page fades, so resetting the animation can never bring it back
+    var leavingKey by remember { mutableStateOf<Pair<String?, String?>?>(null) }
     var instant by remember { mutableStateOf(true) }
     // an app-icon shortcut opens a tool straight away, given as "category/tool"
     LaunchedEffect(openTool) {
@@ -115,24 +117,31 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
 
     suspend fun commitPop() {
         if (committing) return
+        val top = if (toolKey != null) Pair<String?, String?>(categoryId, toolKey) else if (categoryId != null) Pair<String?, String?>(categoryId, null) else return
         committing = true
+        leavingKey = top
         kotlinx.coroutines.coroutineScope {
             launch { androidx.compose.animation.core.animate(leaveP.floatValue, 1f, animationSpec = androidx.compose.animation.core.tween(170)) { v, _ -> leaveP.floatValue = v } }
             androidx.compose.animation.core.animate(backP.floatValue, 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 800f)) { v, _ -> backP.floatValue = v }
         }
-        // the page beneath becomes the top page in the same frame, so nothing flashes
-        // one snapshot: the page beneath becomes the top page and the animation resets in the same frame, so nothing flashes
+        // take the leaving page out first; it stays invisible until it is gone
         androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
             instant = true
             if (toolKey != null) toolKey = null else categoryId = null
+        }
+        // and only a few frames later reset the animation, when nothing depends on it any more
+        repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
             backP.floatValue = 0f
             leaveP.floatValue = 0f
+            leavingKey = null
             committing = false
         }
     }
     PredictiveBackHandler(enabled = category != null) { events ->
         try {
             events.collect { e ->
+                if (committing) return@collect
                 backEdgeRight = e.swipeEdge == androidx.activity.BackEventCompat.EDGE_RIGHT
                 backP.floatValue = e.progress
                 leaveP.floatValue = e.progress
@@ -187,12 +196,13 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
                         .graphicsLayer {
                             val p = backP.floatValue
                             if (isTop) {
-                                val lv = leaveP.floatValue.coerceIn(0f, 1f)
+                                val leaving = leavingKey == pg
+                                val lv = if (committing && !leaving) 0f else leaveP.floatValue.coerceIn(0f, 1f)
                                 // the page being left shrinks, slides toward the edge and fades
                                 val scale = (0.94f + 0.06f * enter.value) * (1f - 0.1f * lv)
                                 scaleX = scale; scaleY = scale
                                 translationX = (if (backEdgeRight) -1f else 1f) * size.width * 0.06f * lv
-                                alpha = (if (committing) 1f - lv else enter.value).coerceIn(0f, 1f)
+                                alpha = (if (leaving) 1f - lv else enter.value).coerceIn(0f, 1f)
                                 shape = RoundedCornerShape(28.dp)
                                 clip = lv > 0f || enter.value < 1f
                             } else {
