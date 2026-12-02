@@ -96,6 +96,8 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
     // Pages are layered: the page on top, with the page it returns to always composed beneath it.
     // Opening fades the new page in over the old one; going back (gesture or button) slides the top page away.
     val back = remember { androidx.compose.animation.core.Animatable(0f) }
+    // how far the top page has left; unlike [back] it never overshoots, so the page can't fade out and back in
+    val leave = remember { androidx.compose.animation.core.Animatable(0f) }
     var backEdgeRight by remember { mutableStateOf(false) }
     var committing by remember { mutableStateOf(false) }
     var instant by remember { mutableStateOf(true) }
@@ -113,11 +115,15 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
 
     suspend fun commitPop() {
         committing = true
-        back.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 650f))
+        kotlinx.coroutines.coroutineScope {
+            launch { leave.animateTo(1f, androidx.compose.animation.core.tween(170)) }
+            back.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 650f))
+        }
         // the page beneath becomes the top page in the same frame, so nothing flashes
         instant = true
         if (toolKey != null) toolKey = null else categoryId = null
         back.snapTo(0f)
+        leave.snapTo(0f)
         committing = false
     }
     PredictiveBackHandler(enabled = category != null) { events ->
@@ -125,11 +131,15 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
             events.collect { e ->
                 backEdgeRight = e.swipeEdge == androidx.activity.BackEventCompat.EDGE_RIGHT
                 back.snapTo(e.progress)
+                leave.snapTo(e.progress)
             }
             commitPop()
         } catch (c: CancellationException) {
             committing = false
-            back.animateTo(0f, androidx.compose.animation.core.tween(180))
+            scope.launch {
+                launch { leave.animateTo(0f, androidx.compose.animation.core.tween(180)) }
+                back.animateTo(0f, androidx.compose.animation.core.tween(180))
+            }
             throw c
         }
     }
@@ -171,14 +181,15 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
                         .fillMaxSize()
                         .graphicsLayer {
                             val p = back.value
-                            if (isTop && shown.size > 0) {
+                            if (isTop) {
+                                val lv = leave.value.coerceIn(0f, 1f)
                                 // the page being left shrinks, slides toward the edge and fades
-                                val scale = (0.94f + 0.06f * enter.value) * (1f - 0.1f * p.coerceIn(0f, 1f))
+                                val scale = (0.94f + 0.06f * enter.value) * (1f - 0.1f * lv)
                                 scaleX = scale; scaleY = scale
-                                translationX = (if (backEdgeRight) -1f else 1f) * size.width * 0.06f * p.coerceIn(0f, 1f)
-                                alpha = (if (committing) 1f - p else enter.value).coerceIn(0f, 1f)
+                                translationX = (if (backEdgeRight) -1f else 1f) * size.width * 0.06f * lv
+                                alpha = (if (committing) 1f - lv else enter.value).coerceIn(0f, 1f)
                                 shape = RoundedCornerShape(28.dp)
-                                clip = p > 0f || enter.value < 1f
+                                clip = lv > 0f || enter.value < 1f
                             } else {
                                 // the page underneath waits shrunken and pops up to full size as the top page leaves
                                 val scale = 0.92f + 0.08f * p
