@@ -66,7 +66,7 @@ private class Entry(val tool: Tool, val category: ToolCategory) {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) -> Unit) {
+fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int = 0, onMode: (Int) -> Unit) {
     val favorites = rememberFavorites()
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var toolKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -138,6 +138,8 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, onMode: (Int) 
             committing = false
         }
     }
+    // tapping Tools in the navigation bar while a category is open returns to the main tools page
+    LaunchedEffect(resetKey) { if (resetKey > 0 && categoryId != null && toolKey == null) commitPop() }
     PredictiveBackHandler(enabled = category != null) { events ->
         try {
             events.collect { e ->

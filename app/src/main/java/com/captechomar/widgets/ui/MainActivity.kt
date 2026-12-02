@@ -42,6 +42,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -80,13 +83,14 @@ class MainActivity : ComponentActivity() {
                 val inTool = tab == 1 && toolMode != 0
                 LaunchedEffect(pendingTool) { if (pendingTool != null) tab = 1 }
                 var searching by remember { mutableStateOf(false) }
+                var toolsReset by remember { mutableIntStateOf(0) }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                   Box(Modifier.fillMaxSize()) {
                     Box(
                         if (tab == 1 && toolMode == 2) Modifier
                         else Modifier.systemBarsPadding().padding(bottom = if (inTool) 0.dp else 84.dp),
                     ) {
-                        if (tab == 0) WidgetsTab(refresh) else ToolsTab(pendingTool, { pendingTool = null }) { toolMode = it }
+                        if (tab == 0) WidgetsTab(refresh) else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset) { toolMode = it }
                     }
                     if (!inTool) {
                         // floating navigation, styled like the ruler's cm/in and calibrate bar
@@ -94,20 +98,23 @@ class MainActivity : ComponentActivity() {
                             Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(20.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
-                                Row(Modifier.padding(10.dp)) {
-                                    Choice(
-                                        listOf("Widgets", "Tools"), tab, Modifier.width(260.dp),
-                                        icons = listOf(R.drawable.tab_widgets to R.drawable.tab_widgets_fill, R.drawable.tab_tools to R.drawable.tab_tools_fill),
-                                    ) { tab = it }
+                            Surface(shape = RoundedCornerShape(40.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
+                                Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    NavItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
+                                    // tapping Tools while already there goes back to the main tools page
+                                    NavItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1) { if (tab == 1) toolsReset++ else tab = 1 }
                                 }
                             }
-                            Surface(
-                                shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 8.dp,
-                                modifier = Modifier.size(width = 60.dp, height = 60.dp).clip(RoundedCornerShape(22.dp)).clickable { searching = true },
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(painterResource(R.drawable.sci_lucide_search), contentDescription = "Search tools", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
+                                Box(Modifier.padding(8.dp).size(56.dp), contentAlignment = Alignment.Center) {
+                                    Surface(
+                                        shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(18.dp)).clickable { searching = true },
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(painterResource(R.drawable.sci_lucide_search), contentDescription = "Search tools", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -228,5 +235,28 @@ private fun WidgetList(refresh: Int) {
                 }) { Text("Customize", style = MaterialTheme.typography.titleMedium) }
             }
         }
+    }
+}
+
+/** One destination in the floating bar: an icon, and when selected a filled pill that also shows the name. */
+@Composable
+private fun NavItem(label: String, icon: Int, iconFilled: Int, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .animateContentSize()
+            .height(56.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (selected) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = if (selected) 22.dp else 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            painterResource(if (selected) iconFilled else icon), contentDescription = label,
+            tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        )
+        if (selected) Text(label, style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer)
     }
 }
