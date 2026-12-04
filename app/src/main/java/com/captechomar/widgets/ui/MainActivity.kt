@@ -110,8 +110,8 @@ class MainActivity : ComponentActivity() {
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    RailItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
                                     RailItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1) { if (tab == 1) toolsReset++ else tab = 1 }
+                                    RailItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
                                     RailItem("Search", R.drawable.sci_lucide_search, R.drawable.sci_lucide_search, false) { searching = true }
                                 }
                             }
@@ -140,9 +140,9 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Surface(shape = RoundedCornerShape(40.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
                                 Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    NavItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
                                     // tapping Tools while already there goes back to the main tools page
                                     NavItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1) { if (tab == 1) toolsReset++ else tab = 1 }
+                                    NavItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
                                 }
                             }
                             Surface(

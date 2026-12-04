@@ -61,4 +61,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.graphics:graphics-shapes:1.0.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("com.google.zxing:core:3.5.3")
 }
