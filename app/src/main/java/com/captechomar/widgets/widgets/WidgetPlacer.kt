@@ -1,7 +1,6 @@
 package com.captechomar.widgets.widgets
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.RectF
 import android.view.View
 import android.widget.RemoteViews
@@ -13,24 +12,15 @@ import kotlin.math.roundToInt
 /**
  * Puts views at a spot of a widget, given in dp of a [w] x [h] dp widget.
  *
- * The launcher that shows a widget may use a different screen density from this app, and before Android 12 a
- * RemoteViews can only be given pixels, so any padding worked out here lands in the wrong place. Instead the spot is
- * made from transparent images whose width:height proportions are set to the wanted margins; the launcher sizes
- * them from the real widget, so the result is right at any density. See widget_place.xml.
+ * Neither the launcher's density nor the size it reports can be trusted (a tablet launcher can run at another
+ * density from this app, and the reported height can be a few percent off the real one), and before Android 12 a
+ * RemoteViews can't be given anything but pixels. So the spot is expressed as fractions of the widget's real width
+ * and height, which is exactly how the bitmap behind it is stretched: the margins around the slot in
+ * widget_place.xml are sums of power-of-two layout weights, and the cells that add up to each margin are switched on.
  */
 internal class WidgetPlacer(private val context: Context, private val w: Float, private val h: Float) {
-    private val cache = HashMap<Long, Bitmap>()
-
-    /** A blank image with the proportions a:b. */
-    private fun blank(a: Float, b: Float): Bitmap {
-        val m = max(a, b)
-        val bw = (a / m * SIDE).roundToInt().coerceAtLeast(1)
-        val bh = (b / m * SIDE).roundToInt().coerceAtLeast(1)
-        return cache.getOrPut((bw.toLong() shl 32) or bh.toLong()) { Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8) }
-    }
-
-    private fun RemoteViews.margin(id: Int, a: Float, b: Float) {
-        if (a < 0.5f || b < 0.5f) setViewVisibility(id, View.GONE) else setImageViewBitmap(id, blank(a, b))
+    private fun RemoteViews.cells(ids: IntArray, n: Int) {
+        ids.forEachIndexed { i, id -> if ((n shr i) and 1 == 1) setViewVisibility(id, View.VISIBLE) }
     }
 
     /** Adds [content] to the view [overlay] of [parent], covering the rectangle [r] (dp). */
@@ -41,16 +31,24 @@ internal class WidgetPlacer(private val context: Context, private val w: Float, 
         val b = min(r.bottom, h)
         if (rt - l < 1f || b - t < 1f) return
         val v = RemoteViews(context.packageName, R.layout.widget_place)
-        val rowH = b - t
-        v.margin(R.id.sp_top, w, t)
-        v.margin(R.id.sp_bottom, w, h - b)
-        v.margin(R.id.sp_left, l, rowH)
-        v.margin(R.id.sp_right, w - rt, rowH)
+        // margin weights, with the slot at SLOT: weight = fraction / slot fraction * SLOT
+        val fw = (rt - l) / w
+        val fh = (b - t) / h
+        fun weight(margin: Float, size: Float, slot: Float) = (margin / size / slot * SLOT).roundToInt().coerceIn(0, MAX)
+        v.cells(TOP, weight(t, h, fh))
+        v.cells(BOTTOM, weight(h - b, h, fh))
+        v.cells(LEFT, weight(l, w, fw))
+        v.cells(RIGHT, weight(w - rt, w, fw))
         v.addView(R.id.place_slot, content)
         parent.addView(overlay, v)
     }
 
     private companion object {
-        const val SIDE = 400f
+        const val SLOT = 128f
+        const val MAX = 1023
+        val TOP = intArrayOf(R.id.pl_t0, R.id.pl_t1, R.id.pl_t2, R.id.pl_t3, R.id.pl_t4, R.id.pl_t5, R.id.pl_t6, R.id.pl_t7, R.id.pl_t8, R.id.pl_t9)
+        val BOTTOM = intArrayOf(R.id.pl_b0, R.id.pl_b1, R.id.pl_b2, R.id.pl_b3, R.id.pl_b4, R.id.pl_b5, R.id.pl_b6, R.id.pl_b7, R.id.pl_b8, R.id.pl_b9)
+        val LEFT = intArrayOf(R.id.pl_l0, R.id.pl_l1, R.id.pl_l2, R.id.pl_l3, R.id.pl_l4, R.id.pl_l5, R.id.pl_l6, R.id.pl_l7, R.id.pl_l8, R.id.pl_l9)
+        val RIGHT = intArrayOf(R.id.pl_r0, R.id.pl_r1, R.id.pl_r2, R.id.pl_r3, R.id.pl_r4, R.id.pl_r5, R.id.pl_r6, R.id.pl_r7, R.id.pl_r8, R.id.pl_r9)
     }
 }

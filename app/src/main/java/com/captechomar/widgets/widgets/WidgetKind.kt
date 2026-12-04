@@ -113,16 +113,17 @@ object MusicKind : WidgetKind {
     override fun bindClicks(
         context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float,
     ) {
-        views.setOnClickPendingIntent(R.id.btn_play, mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId))
-        views.setOnClickPendingIntent(R.id.btn_prev, mediaAction(context, MediaActionReceiver.ACTION_PREVIOUS, widgetId))
-        views.setOnClickPendingIntent(R.id.btn_next, mediaAction(context, MediaActionReceiver.ACTION_NEXT, widgetId))
-
-        // Size the tap targets to the visible bar so the pressed highlight matches it (Android 12+).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val bar = min(heightDp, widthDp * MusicRenderer.HEIGHT_RATIO * cfg.heightScale.coerceIn(0.6f, 1.6f))
-            for (id in intArrayOf(R.id.btn_play, R.id.btn_prev, R.id.btn_next, R.id.btn_art)) {
-                views.setViewLayoutHeight(id, bar * 0.8f, TypedValue.COMPLEX_UNIT_DIP)
-            }
+        // tap targets over the drawn bar: play, previous, next and the art, as wide as MusicRenderer's cells
+        val bar = min(heightDp, widthDp * MusicRenderer.HEIGHT_RATIO * cfg.heightScale.coerceIn(0.6f, 1.6f))
+        val top = (heightDp - bar * 0.8f) / 2f
+        val bottom = top + bar * 0.8f
+        val placer = WidgetPlacer(context, widthDp, heightDp)
+        fun target(from: Float, to: Float, background: Int, description: Int, tap: PendingIntent) {
+            val button = RemoteViews(context.packageName, R.layout.widget_hit_button)
+            button.setInt(R.id.hit_button, "setBackgroundResource", background)
+            button.setContentDescription(R.id.hit_button, context.getString(description))
+            button.setOnClickPendingIntent(R.id.hit_button, tap)
+            placer.place(views, R.id.overlay, RectF(widthDp * from, top, widthDp * to, bottom), button)
         }
 
         // Art opens the player that is playing, or this app when nothing is known yet.
@@ -131,7 +132,10 @@ object MusicKind : WidgetKind {
         val open = if (launch != null) {
             PendingIntent.getActivity(context, widgetId, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         } else openAppIntent(context, widgetId)
-        views.setOnClickPendingIntent(R.id.btn_art, open)
+        target(0f, 0.20f, 0, R.string.music_play_pause, mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId))
+        target(0.20f, 0.36f, R.drawable.widget_press, R.string.music_previous, mediaAction(context, MediaActionReceiver.ACTION_PREVIOUS, widgetId))
+        target(0.36f, 0.52f, R.drawable.widget_press, R.string.music_next, mediaAction(context, MediaActionReceiver.ACTION_NEXT, widgetId))
+        target(0.52f, 1f, 0, R.string.music_open_player, open)
     }
 
     private fun mediaAction(context: Context, action: String, widgetId: Int): PendingIntent {

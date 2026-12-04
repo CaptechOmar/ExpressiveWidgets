@@ -486,8 +486,7 @@ private fun Dial(
                 .align(Alignment.Center)
                 .size(dialR * 2)
                 .rotate(-heading)
-                .clip(shape)
-                .background(face),
+                .smoothShape(shape, face),
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 val c = center
@@ -634,7 +633,7 @@ private fun Customize(settings: CompassSettings, selectedCorner: Int, onClearSel
                                     .clickable { settings.change { shape = i } },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Box(Modifier.size(52.dp).clip(polygon.toShape()).background(MaterialTheme.colorScheme.primary))
+                                Box(Modifier.size(52.dp).smoothShape(polygon.toShape(), MaterialTheme.colorScheme.primary))
                             }
                             Text(name, style = MaterialTheme.typography.labelLarge, color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                         }

@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import com.captechomar.widgets.R
 import com.captechomar.widgets.ui.tools.ToolsTab
+import com.captechomar.widgets.ui.tools.smoothShape
 import com.captechomar.widgets.ui.tools.Choice
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -236,7 +237,7 @@ private fun ShapeIcon(iconRes: Int, index: Int, polygon: RoundedPolygon, size: D
         1 -> c.secondaryContainer to c.onSecondaryContainer
         else -> c.tertiary to c.onTertiary
     }
-    Box(Modifier.size(size).clip(polygon.toShape()).background(bg), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).smoothShape(polygon.toShape(), bg), contentAlignment = Alignment.Center) {
         Icon(painterResource(iconRes), contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.45f))
     }
 }

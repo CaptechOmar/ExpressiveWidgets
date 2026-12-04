@@ -53,6 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.drawOutline
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -443,7 +446,7 @@ private fun CategoryTile(category: ToolCategory, index: Int, modifier: Modifier,
         else -> fallback
     }
     Box(
-        modifier.aspectRatio(1f).clip(category.shape.toShape()).background(bg).clickable(onClick = onClick),
+        modifier.aspectRatio(1f).smoothShape(category.shape.toShape(), bg).clip(category.shape.toShape()).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(26.dp)) {
@@ -457,7 +460,15 @@ private fun CategoryTile(category: ToolCategory, index: Int, modifier: Modifier,
 @Composable
 private fun ToolShape(iconRes: Int, index: Int, polygon: RoundedPolygon, size: Int) {
     val (bg, fg) = pair(index + 1)
-    Box(Modifier.size(size.dp).clip(polygon.toShape()).background(bg), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).smoothShape(polygon.toShape(), bg), contentAlignment = Alignment.Center) {
         Icon(painterResource(iconRes), contentDescription = null, tint = fg, modifier = Modifier.size((size * 0.45f).dp))
     }
+}
+
+/**
+ * Fills [shape] with [color]. Clipping to a polygon is not anti-aliased on some devices and leaves jagged edges;
+ * drawing the outline is, so the colour is painted this way and the clip is left to the content inside.
+ */
+internal fun Modifier.smoothShape(shape: Shape, color: Color): Modifier = drawBehind {
+    drawOutline(shape.createOutline(size, layoutDirection, this), color)
 }
