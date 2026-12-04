@@ -11,16 +11,9 @@
         android:contentDescription="@string/widget_savings_name"
         android:scaleType="fitXY" />
 
-    <!-- padded at runtime so the button below sits exactly over the emoji tile -->
+    <!-- tap targets and the clock are added here at runtime, see WidgetPlacer -->
     <FrameLayout
-        android:id="@+id/emoji_area"
+        android:id="@+id/overlay"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <ImageView
-            android:id="@+id/btn_emoji"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/savings_quick_adjust" />
-    </FrameLayout>
+        android:layout_height="match_parent" />
 </FrameLayout>

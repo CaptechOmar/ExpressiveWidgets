@@ -11,83 +11,11 @@
         android:contentDescription="@string/widget_shortcuts_name"
         android:scaleType="fitXY" />
 
+    <!-- tap targets and the clock are added here at runtime, see WidgetPlacer -->
     <FrameLayout
-        android:id="@+id/hit0"
+        android:id="@+id/overlay"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone">
-        <ImageView
-            android:id="@+id/block0"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/shortcut_press_pill" />
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/hit1"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone">
-        <ImageView
-            android:id="@+id/block1"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/shortcut_press_square" />
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/hit2"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone">
-        <ImageView
-            android:id="@+id/block2"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/shortcut_press_square" />
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/hit3"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone">
-        <ImageView
-            android:id="@+id/block3"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/shortcut_press_square" />
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/hit4"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone">
-        <ImageView
-            android:id="@+id/block4"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/shortcut_press_square" />
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/hit5"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone">
-        <ImageView
-            android:id="@+id/block5"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:src="@drawable/shortcut_press_square" />
-    </FrameLayout>
+        android:layout_height="match_parent" />
 
     <ImageView
         android:id="@+id/widget_icons"

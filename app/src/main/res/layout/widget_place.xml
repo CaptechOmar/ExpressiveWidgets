@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Puts the view in place_slot at a given spot of the widget without using any pixel or dp value: the margins are
+     transparent images whose proportions are set at runtime, so the spot is right whatever density the launcher uses. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <ImageView android:id="@+id/sp_top" android:layout_width="match_parent" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+        <ImageView android:id="@+id/sp_left" android:layout_width="wrap_content" android:layout_height="match_parent" android:adjustViewBounds="true" android:scaleType="fitXY" android:importantForAccessibility="no" />
+        <FrameLayout
+            android:id="@+id/place_slot"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+        <ImageView android:id="@+id/sp_right" android:layout_width="wrap_content" android:layout_height="match_parent" android:adjustViewBounds="true" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <ImageView android:id="@+id/sp_bottom" android:layout_width="match_parent" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitXY" android:importantForAccessibility="no" />
+</LinearLayout>

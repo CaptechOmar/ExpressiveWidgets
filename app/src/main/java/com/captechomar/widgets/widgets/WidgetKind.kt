@@ -170,19 +170,18 @@ object SavingsKind : WidgetKind {
         views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, widgetId * 10 + 1, settings, flags))
 
         // the emoji tile opens the quick calculator
-        val d = context.resources.displayMetrics.density
-        fun px(dp: Float) = (dp * d).toInt().coerceAtLeast(0)
         val pad = SavingsRenderer.PAD * heightDp
         val tile = SavingsRenderer.TILE * heightDp
         val top = SavingsRenderer.TILE_TOP * heightDp
-        views.insetDp(context, R.id.emoji_area, widthDp - pad - tile, top, pad, heightDp - top - tile)
-        if (cfg.savings.quickCalc) {
+        val tap = if (cfg.savings.quickCalc) {
             val adjust = Intent(context, com.captechomar.widgets.ui.SavingsAdjustActivity::class.java)
                 .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-            views.setOnClickPendingIntent(R.id.btn_emoji, PendingIntent.getActivity(context, widgetId * 10 + 2, adjust, flags))
-        } else {
-            views.setOnClickPendingIntent(R.id.btn_emoji, PendingIntent.getActivity(context, widgetId * 10 + 1, settings, flags))
-        }
+            PendingIntent.getActivity(context, widgetId * 10 + 2, adjust, flags)
+        } else PendingIntent.getActivity(context, widgetId * 10 + 1, settings, flags)
+        val button = RemoteViews(context.packageName, R.layout.widget_hit_button)
+        button.setContentDescription(R.id.hit_button, context.getString(R.string.savings_quick_adjust))
+        button.setOnClickPendingIntent(R.id.hit_button, tap)
+        WidgetPlacer(context, widthDp, heightDp).place(views, R.id.overlay, RectF(widthDp - pad - tile, top, widthDp - pad, top + tile), button)
     }
 }
 
@@ -207,17 +206,15 @@ object WeatherKind : WidgetKind {
         // the clock fills the tile drawn in the bitmap
         val f = WeatherRenderer.frame(widthDp, heightDp)
         val tile = f.tile()
-        val d = context.resources.displayMetrics.density
-        fun px(dp: Float) = (dp * d).toInt().coerceAtLeast(0)
+        val placer = WidgetPlacer(context, widthDp, heightDp)
         // tap targets with the pressed highlight, laid over the time, the date and the condition icon
-        fun hit(container: Int, button: Int, r: RectF, pi: PendingIntent?) {
-            if (pi == null) {
-                views.setViewVisibility(container, android.view.View.GONE)
-                return
-            }
-            views.setViewVisibility(container, android.view.View.VISIBLE)
-            views.insetDp(context, container, r.left, r.top, widthDp - r.right, heightDp - r.bottom)
-            views.setOnClickPendingIntent(button, pi)
+        fun hit(r: RectF, pi: PendingIntent?, background: Int, description: String) {
+            if (pi == null) return
+            val button = RemoteViews(context.packageName, R.layout.widget_hit_button)
+            button.setInt(R.id.hit_button, "setBackgroundResource", background)
+            button.setContentDescription(R.id.hit_button, description)
+            button.setOnClickPendingIntent(R.id.hit_button, pi)
+            placer.place(views, R.id.overlay, r, button)
         }
         fun tapIntent(action: TapAction, fallback: Intent, code: Int): PendingIntent? {
             val intent = when (action.type) {
@@ -227,18 +224,26 @@ object WeatherKind : WidgetKind {
             }
             return PendingIntent.getActivity(context, widgetId * 10 + code, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
         }
+        // the live clock, sitting a little above the middle of its tile
+        val clock = RemoteViews(context.packageName, R.layout.widget_clock_content)
+        clock.setTextViewTextSize(R.id.clock_time, TypedValue.COMPLEX_UNIT_DIP, 98f * f.k)
+        clock.setTextColor(R.id.clock_time, Palettes.resolve(context, cfg.palette).onTile)
+        placer.place(views, R.id.overlay, RectF(tile.left, tile.top, tile.right, tile.bottom - 60f * f.k), clock)
+
         views.setOnClickPendingIntent(R.id.widget_root, tapIntent(cfg.weather.widgetTap, settings, 1))
         val cx = tile.centerX()
         hit(
-            R.id.clock_hit, R.id.btn_clock, RectF(cx - 128f * f.k, f.y(58f), cx + 128f * f.k, f.y(170f)),
+            RectF(cx - 128f * f.k, f.y(58f), cx + 128f * f.k, f.y(170f)),
             tapIntent(cfg.weather.clockTap, Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS), 2),
+            R.drawable.widget_press_clock, "Time",
         )
         hit(
-            R.id.date_hit, R.id.btn_date, RectF(cx - 125f * f.k, f.y(174f), cx + 125f * f.k, f.y(232f)),
+            RectF(cx - 125f * f.k, f.y(174f), cx + 125f * f.k, f.y(232f)),
             tapIntent(
                 cfg.weather.dateTap,
                 Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR), 3,
             ),
+            R.drawable.widget_press_round, "Date",
         )
         val icon = WeatherRenderer.iconBounds(f, WeatherRenderer.tempText(cfg.weather, WeatherStore.cached(context, cfg.weather)))
         icon.inset(-8f * f.k, -8f * f.k)
@@ -253,12 +258,8 @@ object WeatherKind : WidgetKind {
                 Intent(context, WeatherWidgetProvider::class.java).setAction(WeatherWidgetProvider.ACTION_REFRESH), flags,
             )
         } else PendingIntent.getActivity(context, widgetId * 10 + 4, refresh, flags)
-        hit(R.id.icon_hit, R.id.btn_icon, icon, iconTap)
+        hit(icon, iconTap, R.drawable.widget_press_round, "Update weather")
 
-        views.insetDp(context, R.id.clock_area, tile.left, tile.top, widthDp - tile.right, heightDp - tile.bottom + 60f * f.k)
-        val ink = Palettes.resolve(context, cfg.palette).onTile
-        views.setTextViewTextSize(R.id.clock_time, TypedValue.COMPLEX_UNIT_DIP, 98f * f.k)
-        views.setTextColor(R.id.clock_time, ink)
     }
 }
 
@@ -327,38 +328,31 @@ object ShortcutsKind : WidgetKind {
     override fun bindClicks(
         context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float,
     ) {
-        val d = context.resources.displayMetrics.density
         val (wPx, hPx) = WidgetUpdater.bitmapSize(context, widthDp, heightDp)
         views.setImageViewBitmap(R.id.widget_icons, ShortcutsRenderer.render(context, cfg, wPx, hPx, ShortcutsRenderer.Part.ICONS))
 
-        val hits = intArrayOf(R.id.hit0, R.id.hit1, R.id.hit2, R.id.hit3, R.id.hit4, R.id.hit5)
-        val blocks = intArrayOf(R.id.block0, R.id.block1, R.id.block2, R.id.block3, R.id.block4, R.id.block5)
         val rects = ShortcutsRenderer.tiles(cfg.shortcuts.items.size, widthDp, heightDp)
         val col = Palettes.resolve(context, cfg.palette)
-        fun px(dp: Float) = (dp * d).toInt().coerceAtLeast(0)
-        hits.forEachIndexed { i, hit ->
-            val item = cfg.shortcuts.items.getOrNull(i)
-            if (item == null || item.action.type == TapAction.Type.NONE) {
-                views.setViewVisibility(hit, View.GONE)
-                return@forEachIndexed
-            }
-            val r = rects[i]
-            views.setViewVisibility(hit, View.VISIBLE)
-            views.insetDp(context, hit, r.left, r.top, widthDp - r.right, heightDp - r.bottom)
+        val placer = WidgetPlacer(context, widthDp, heightDp)
+        cfg.shortcuts.items.forEachIndexed { i, item ->
+            if (item.action.type == TapAction.Type.NONE) return@forEachIndexed
             // while a finger is down the tile is covered by a copy of itself with tighter corners
-            views.setInt(blocks[i], "setColorFilter", ShortcutsRenderer.tileColor(col, i, cfg.palette))
+            val block = RemoteViews(context.packageName, R.layout.widget_hit_block)
+            if (i == 0) block.setImageViewResource(R.id.hit_block, R.drawable.shortcut_press_pill)
+            block.setInt(R.id.hit_block, "setColorFilter", ShortcutsRenderer.tileColor(col, i, cfg.palette))
             // a screenless page gives a haptic tick, then opens what was picked
             val tap = Intent(context, com.captechomar.widgets.ui.ShortcutTapActivity::class.java)
                 .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                 .putExtra("index", i)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-            views.setOnClickPendingIntent(
-                blocks[i],
+            block.setOnClickPendingIntent(
+                R.id.hit_block,
                 PendingIntent.getActivity(
                     context, widgetId * 10 + i, tap,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
+            placer.place(views, R.id.overlay, rects[i], block)
         }
     }
 }

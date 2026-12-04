@@ -79,22 +79,3 @@ object WidgetUpdater {
         return Size(w, h, wDp.toFloat(), hDp.toFloat())
     }
 }
-
-/**
- * Places a view inside its parent, [left] etc. being how far its edges sit from the parent's, in dp. On Android 12+ the
- * dp are resolved by the launcher itself, so the placement stays right even when the launcher's screen density differs
- * from this app's (a tablet); older versions can only be given pixels.
- */
-internal fun RemoteViews.insetDp(context: Context, id: Int, left: Float, top: Float, right: Float, bottom: Float) {
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-        val dip = android.util.TypedValue.COMPLEX_UNIT_DIP
-        setViewLayoutMargin(id, RemoteViews.MARGIN_LEFT, max(left, 0f), dip)
-        setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, max(top, 0f), dip)
-        setViewLayoutMargin(id, RemoteViews.MARGIN_RIGHT, max(right, 0f), dip)
-        setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, max(bottom, 0f), dip)
-    } else {
-        val d = context.resources.displayMetrics.density
-        fun px(dp: Float) = (dp * d).toInt().coerceAtLeast(0)
-        setViewPadding(id, px(left), px(top), px(right), px(bottom))
-    }
-}
