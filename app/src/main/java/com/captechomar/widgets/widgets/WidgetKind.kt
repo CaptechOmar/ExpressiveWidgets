@@ -118,6 +118,8 @@ object MusicKind : WidgetKind {
         val top = (heightDp - bar * 0.8f) / 2f
         val bottom = top + bar * 0.8f
         val placer = WidgetPlacer(context, widthDp, heightDp)
+        // a resize applies this update to the widget already on screen, so what was added before must go first
+        views.removeAllViews(R.id.overlay)
         fun target(from: Float, to: Float, background: Int, description: Int, tap: PendingIntent) {
             val button = RemoteViews(context.packageName, R.layout.widget_hit_button)
             button.setInt(R.id.hit_button, "setBackgroundResource", background)
@@ -185,6 +187,7 @@ object SavingsKind : WidgetKind {
         val button = RemoteViews(context.packageName, R.layout.widget_hit_button)
         button.setContentDescription(R.id.hit_button, context.getString(R.string.savings_quick_adjust))
         button.setOnClickPendingIntent(R.id.hit_button, tap)
+        views.removeAllViews(R.id.overlay)
         WidgetPlacer(context, widthDp, heightDp).place(views, R.id.overlay, RectF(widthDp - pad - tile, top, widthDp - pad, top + tile), button)
     }
 }
@@ -211,6 +214,8 @@ object WeatherKind : WidgetKind {
         val f = WeatherRenderer.frame(widthDp, heightDp)
         val tile = f.tile()
         val placer = WidgetPlacer(context, widthDp, heightDp)
+        // a resize applies this update to the widget already on screen, so what was added before must go first
+        views.removeAllViews(R.id.overlay)
         // tap targets with the pressed highlight, laid over the time, the date and the condition icon
         fun hit(r: RectF, pi: PendingIntent?, background: Int, description: String) {
             if (pi == null) return
@@ -338,6 +343,8 @@ object ShortcutsKind : WidgetKind {
         val rects = ShortcutsRenderer.tiles(cfg.shortcuts.items.size, widthDp, heightDp)
         val col = Palettes.resolve(context, cfg.palette)
         val placer = WidgetPlacer(context, widthDp, heightDp)
+        // a resize applies this update to the widget already on screen, so what was added before must go first
+        views.removeAllViews(R.id.overlay)
         cfg.shortcuts.items.forEachIndexed { i, item ->
             if (item.action.type == TapAction.Type.NONE) return@forEachIndexed
             // while a finger is down the tile is covered by a copy of itself with tighter corners
