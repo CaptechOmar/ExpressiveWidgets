@@ -175,10 +175,7 @@ object SavingsKind : WidgetKind {
         val pad = SavingsRenderer.PAD * heightDp
         val tile = SavingsRenderer.TILE * heightDp
         val top = SavingsRenderer.TILE_TOP * heightDp
-        views.setViewPadding(
-            R.id.emoji_area,
-            px(widthDp - pad - tile), px(top), px(pad), px(heightDp - top - tile),
-        )
+        views.insetDp(context, R.id.emoji_area, widthDp - pad - tile, top, pad, heightDp - top - tile)
         if (cfg.savings.quickCalc) {
             val adjust = Intent(context, com.captechomar.widgets.ui.SavingsAdjustActivity::class.java)
                 .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -219,7 +216,7 @@ object WeatherKind : WidgetKind {
                 return
             }
             views.setViewVisibility(container, android.view.View.VISIBLE)
-            views.setViewPadding(container, px(r.left), px(r.top), px(widthDp - r.right), px(heightDp - r.bottom))
+            views.insetDp(context, container, r.left, r.top, widthDp - r.right, heightDp - r.bottom)
             views.setOnClickPendingIntent(button, pi)
         }
         fun tapIntent(action: TapAction, fallback: Intent, code: Int): PendingIntent? {
@@ -258,7 +255,7 @@ object WeatherKind : WidgetKind {
         } else PendingIntent.getActivity(context, widgetId * 10 + 4, refresh, flags)
         hit(R.id.icon_hit, R.id.btn_icon, icon, iconTap)
 
-        views.setViewPadding(R.id.clock_area, px(tile.left), px(tile.top), px(widthDp - tile.right), px(heightDp - tile.bottom + 60f * f.k))
+        views.insetDp(context, R.id.clock_area, tile.left, tile.top, widthDp - tile.right, heightDp - tile.bottom + 60f * f.k)
         val ink = Palettes.resolve(context, cfg.palette).onTile
         views.setTextViewTextSize(R.id.clock_time, TypedValue.COMPLEX_UNIT_DIP, 98f * f.k)
         views.setTextColor(R.id.clock_time, ink)
@@ -331,12 +328,8 @@ object ShortcutsKind : WidgetKind {
         context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float,
     ) {
         val d = context.resources.displayMetrics.density
-        var wPx = max(widthDp * d, 100f)
-        var hPx = max(heightDp * d, 40f)
-        val scale = min(1f, 900f / wPx)
-        wPx *= scale
-        hPx *= scale
-        views.setImageViewBitmap(R.id.widget_icons, ShortcutsRenderer.render(context, cfg, wPx.toInt(), hPx.toInt(), ShortcutsRenderer.Part.ICONS))
+        val (wPx, hPx) = WidgetUpdater.bitmapSize(context, widthDp, heightDp)
+        views.setImageViewBitmap(R.id.widget_icons, ShortcutsRenderer.render(context, cfg, wPx, hPx, ShortcutsRenderer.Part.ICONS))
 
         val hits = intArrayOf(R.id.hit0, R.id.hit1, R.id.hit2, R.id.hit3, R.id.hit4, R.id.hit5)
         val blocks = intArrayOf(R.id.block0, R.id.block1, R.id.block2, R.id.block3, R.id.block4, R.id.block5)
@@ -351,7 +344,7 @@ object ShortcutsKind : WidgetKind {
             }
             val r = rects[i]
             views.setViewVisibility(hit, View.VISIBLE)
-            views.setViewPadding(hit, px(r.left), px(r.top), px(widthDp - r.right), px(heightDp - r.bottom))
+            views.insetDp(context, hit, r.left, r.top, widthDp - r.right, heightDp - r.bottom)
             // while a finger is down the tile is covered by a copy of itself with tighter corners
             views.setInt(blocks[i], "setColorFilter", ShortcutsRenderer.tileColor(col, i, cfg.palette))
             // a screenless page gives a haptic tick, then opens what was picked
