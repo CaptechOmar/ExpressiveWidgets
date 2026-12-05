@@ -34,7 +34,7 @@ class ToolCategory(
 object ToolCategories {
     val all: List<ToolCategory> = listOf(
         ToolCategory(
-            "everyday", "Everyday", "Ruler, QR codes, estimators, recipes", R.drawable.cat_everyday, MaterialShapes.Arch,
+            "everyday", "Everyday", "Ruler, QR codes, estimators, timer", R.drawable.cat_everyday, MaterialShapes.Arch,
             listOf(
                 Tool("ruler", "Ruler", "Measure on your screen in cm or inches", R.drawable.tool_ruler, fullScreen = true) { RulerTool() },
                 Tool("compass", "Compass", "Which way you are facing", R.drawable.tool_compass) { CompassTool() },
@@ -45,6 +45,7 @@ object ToolCategories {
                 Tool("paint", "Paint Estimator", "Calculate how much paint you need for your walls.", R.drawable.tool_paint) { PaintTool() },
                 Tool("tile", "Tile/Flooring Estimator", "Calculate tiles or flooring pieces needed for your room.", R.drawable.tool_tile) { TileTool() },
                 Tool("fuel", "Fuel Cost Trip", "Calculate fuel needed and cost for your trip.", R.drawable.tool_fuel) { FuelTool() },
+                Tool("pomodoro", "Pomodoro timer", "Focus timer with a tomato that drains as time passes, plus breaks.", R.drawable.tool_pomodoro) { PomodoroTool() },
             ),
         ),
         ToolCategory(
