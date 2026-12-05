@@ -195,7 +195,7 @@ object SavingsKind : WidgetKind {
 object WeatherKind : WidgetKind {
     override val providerClass: Class<*> = WeatherWidgetProvider::class.java
     override val iconRes = R.drawable.kind_weather
-    override val title = "Weather"
+    override val title = "Weather and Clock"
     override val description = "The time and date, current weather, humidity and wind. Uses Open-Meteo."
     override val layoutRes = R.layout.widget_weather
     override val defaultConfig = WidgetConfig(roundness = 1f)

@@ -59,7 +59,7 @@ fun Notes(vararg lines: String) {
 @Composable
 fun QrTool() {
     var text by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    TwoPane(left = {
         Inputs {
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
@@ -69,6 +69,7 @@ fun QrTool() {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }, right = {
         val matrix = remember(text) {
             if (text.isBlank()) null
             else runCatching {
@@ -97,7 +98,7 @@ fun QrTool() {
             }
         }
         Notes("Text or link: Anything you want the code to hold. Scan it with any camera app.")
-    }
+    })
 }
 
 // ---------------------------------------------------------------- recipe scaler
@@ -106,11 +107,12 @@ fun QrTool() {
 fun RecipeScaleTool() {
     var original by rememberSaveable { mutableStateOf("") }
     var target by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    TwoPane(left = {
         Inputs {
             NumField("Original Servings", original, { original = it })
             NumField("Target Servings", target, { target = it })
         }
+    }, right = {
         val o = original.toNum()
         val t = target.toNum()
         if (o != null && t != null && o > 0) {
@@ -120,7 +122,7 @@ fun RecipeScaleTool() {
             "Original Servings: Original number of servings in the recipe.",
             "Target Servings: Desired number of servings.",
         )
-    }
+    })
 }
 
 // ---------------------------------------------------------------- paint
@@ -129,11 +131,12 @@ fun RecipeScaleTool() {
 fun PaintTool() {
     var area by rememberSaveable { mutableStateOf("") }
     var coverage by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    TwoPane(left = {
         Inputs {
             NumField("Wall Area (m²)", area, { area = it })
             NumField("Coverage (m²/L)", coverage, { coverage = it })
         }
+    }, right = {
         val a = area.toNum()
         val c = coverage.toNum()
         if (a != null && c != null && c > 0) {
@@ -143,7 +146,7 @@ fun PaintTool() {
             "Wall Area: Total wall/ceiling area to paint.",
             "Coverage: Paint coverage stated on the can.",
         )
-    }
+    })
 }
 
 // ---------------------------------------------------------------- tiles
@@ -153,12 +156,13 @@ fun TileTool() {
     var room by rememberSaveable { mutableStateOf("") }
     var tile by rememberSaveable { mutableStateOf("") }
     var waste by rememberSaveable { mutableStateOf("10") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    TwoPane(left = {
         Inputs {
             NumField("Room Area (m²)", room, { room = it })
             NumField("Tile Area (m²)", tile, { tile = it })
             NumField("Waste (%)", waste, { waste = it })
         }
+    }, right = {
         val r = room.toNum()
         val t = tile.toNum()
         val w = waste.toNum() ?: 0.0
@@ -172,7 +176,7 @@ fun TileTool() {
             "Tile Area: Area covered by a single tile/plank.",
             "Waste (%): Extra percentage to add (typical 5–10%).",
         )
-    }
+    })
 }
 
 // ---------------------------------------------------------------- fuel cost
@@ -183,7 +187,7 @@ fun FuelTool() {
     var consumption by rememberSaveable { mutableStateOf("") }
     var unit by rememberSaveable { mutableIntStateOf(0) }
     var price by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    TwoPane(left = {
         Inputs {
             NumField("Distance (km)", distance, { distance = it })
             NumField(if (unit == 0) "Consumption (L/100km)" else "Consumption (L/km)", consumption, { consumption = it })
@@ -191,6 +195,7 @@ fun FuelTool() {
             Choice(listOf("L / 100km", "L / km"), unit) { unit = it }
             NumField("Fuel Price (per L)", price, { price = it })
         }
+    }, right = {
         val d = distance.toNum()
         val c = consumption.toNum()
         if (d != null && c != null) {
@@ -205,5 +210,5 @@ fun FuelTool() {
             "Metric Unit: Choose how consumption is written, litres per 100 km or litres per km.",
             "Fuel Price: Fuel price per liter.",
         )
-    }
+    })
 }
