@@ -713,10 +713,10 @@ private fun RunPage(dim: Boolean, onDim: () -> Unit) {
                         val gap = c * 0.05f
                         listOf(3, 7).forEach { k -> drawRect(Ink, Offset(k * c + gap, gap), Size(c - 2 * gap, c - 2 * gap)) }
                     }
-                    AnimatedVisibility(chrome, Modifier.align(Alignment.CenterStart).offset(x = -(btn + dc)), enter = fadeIn(), exit = fadeOut()) {
+                    if (chrome) Box(Modifier.align(Alignment.CenterStart).offset(x = -(btn + dc))) {
                         RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) }
                     }
-                    AnimatedVisibility(chrome, Modifier.align(Alignment.CenterEnd).offset(x = btn + dc), enter = fadeIn(), exit = fadeOut()) {
+                    if (chrome) Box(Modifier.align(Alignment.CenterEnd).offset(x = btn + dc)) {
                         RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) }
                     }
                 }
