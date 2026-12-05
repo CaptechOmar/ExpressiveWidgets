@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -312,7 +310,7 @@ fun PomodoroTool() {
         Notes(
             "Keypad and slider: Type a time on the keypad, or drag the slider to wind it in minutes.",
             "Presets: Tap + to save the time on the keypad. Tap a preset to start it, long-press to edit or delete it.",
-            "Focus and break: When a focus ends a 5 minute break starts, and every fourth break is 15 minutes. Swipe the running screen for the repeat button.",
+            "Focus and break: When a focus ends a 5 minute break starts, and every fourth break is 15 minutes. Turn on repeat in the menu of the running screen to start the next focus automatically.",
         )
     })
 
@@ -586,17 +584,25 @@ private val TOMATO = listOf(
 )
 
 @Composable
-private fun PixelTomato(level: Float, modifier: Modifier = Modifier) {
+private fun PixelTomato(elapsed: Float, blinkOn: Boolean, modifier: Modifier = Modifier) {
+    val body = remember {
+        buildList { TOMATO.forEachIndexed { r, row -> row.forEachIndexed { k, ch -> if (ch == 'R') add(r to k) } } }
+            .sortedWith(compareBy({ it.first }, { it.second }))
+    }
+    // body pixels light up one by one from the top; the one being reached blinks
+    val lit = (elapsed.coerceIn(0f, 1f) * body.size).toInt()
+    val index = HashMap<Int, Int>().also { m -> body.forEachIndexed { i, (r, k) -> m[r * 16 + k] = i } }
     Canvas(modifier.aspectRatio(1f)) {
         val c = size.width / 16f
-        val gap = c * 0.07f
-        val filled = ceil(level.coerceIn(0f, 1f) * 13f - 1e-4f).toInt()
+        val gap = c * 0.05f
         TOMATO.forEachIndexed { r, row ->
             row.forEachIndexed { k, ch ->
                 if (ch == '.') return@forEachIndexed
+                val i = index[r * 16 + k] ?: -1
                 val color = when {
                     ch == 'G' -> Color(0xFF4CAF50)
-                    r >= 16 - filled -> Color(0xFFE5392B)
+                    i < lit -> Color(0xFFE5392B)
+                    i == lit && blinkOn -> Color(0xFFE5392B)
                     else -> Color(0xFF262626)
                 }
                 drawRoundRect(color, Offset(k * c + gap, r * c + gap), Size(c - 2 * gap, c - 2 * gap), CornerRadius(c * 0.2f))
@@ -632,29 +638,23 @@ private fun RunDialog() {
                 }
             }
         }
-        val pager = rememberPagerState(pageCount = { 2 })
         Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-                RunPage(detailed = page == 0, dim = dim, onDim = { dim = !dim })
-            }
-            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(2) { i ->
-                    Box(Modifier.size(if (i == pager.currentPage) 9.dp else 7.dp).background(if (i == pager.currentPage) Color.White else Color(0xFF555555), CircleShape))
-                }
-            }
+            RunPage(dim = dim, onDim = { dim = !dim })
         }
     }
 }
 
 @Composable
-private fun RunPage(detailed: Boolean, dim: Boolean, onDim: () -> Unit) {
+private fun RunPage(dim: Boolean, onDim: () -> Unit) {
+    val detailed = true
     val ctx = LocalContext.current
     val rem = Pomodoro.remaining()
     val secs = ceil(rem / 1000.0).toInt()
     val mm = (secs / 60).coerceAtMost(99)
     val ss = secs % 60
     val frac = (rem.toFloat() / Pomodoro.totalMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
-    val level = if (Pomodoro.drain) frac else 1f - frac
+    val elapsed = 1f - frac
+    val blinkOn = (Pomodoro.now / 400L) % 2L == 0L
     val pill = Color(0xFF1A1A1A)
     var menu by remember { mutableStateOf(false) }
     val dateText = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEE MM/dd", Locale.ENGLISH)).uppercase(Locale.ENGLISH) }
@@ -675,8 +675,8 @@ private fun RunPage(detailed: Boolean, dim: Boolean, onDim: () -> Unit) {
                     IconButton({ menu = true }) { Icon(painterResource(R.drawable.pm_more), "More", tint = Color.White) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(
-                            text = { Text(if (Pomodoro.drain) "Tomato fills up" else "Tomato drains") },
-                            onClick = { Pomodoro.drain = !Pomodoro.drain; menu = false },
+                            text = { Text(if (Pomodoro.repeat) "Repeat: on" else "Repeat: off") },
+                            onClick = { Pomodoro.repeat = !Pomodoro.repeat; menu = false },
                         )
                         DropdownMenuItem(text = { Text("Add 1 minute") }, onClick = { Pomodoro.adjust(60_000); menu = false })
                         DropdownMenuItem(
@@ -719,12 +719,12 @@ private fun RunPage(detailed: Boolean, dim: Boolean, onDim: () -> Unit) {
             }
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PixelTomato(level, Modifier.size(tomato))
+                    PixelTomato(elapsed, blinkOn, Modifier.size(tomato))
                     stack()
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
-                    PixelTomato(level, Modifier.size(tomato))
+                    PixelTomato(elapsed, blinkOn, Modifier.size(tomato))
                     stack()
                 }
             }
@@ -750,19 +750,6 @@ private fun RunPage(detailed: Boolean, dim: Boolean, onDim: () -> Unit) {
                     }
                 }
                 RoundBtn(R.drawable.pm_stop, "Stop", 60.dp) { Pomodoro.stop() }
-            }
-        } else {
-            Box(Modifier.fillMaxWidth().padding(bottom = 36.dp), contentAlignment = Alignment.CenterEnd) {
-                Surface(
-                    onClick = { Pomodoro.repeat = !Pomodoro.repeat },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-                    color = if (Pomodoro.repeat) Color(0xFFE5392B) else pill,
-                    modifier = Modifier.size(64.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.pm_repeat), "Repeat", Modifier.size(28.dp), tint = Color.White)
-                    }
-                }
             }
         }
     }

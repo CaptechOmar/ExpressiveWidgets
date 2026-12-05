@@ -45,7 +45,7 @@ object ToolCategories {
                 Tool("paint", "Paint Estimator", "Calculate how much paint you need for your walls.", R.drawable.tool_paint) { PaintTool() },
                 Tool("tile", "Tile/Flooring Estimator", "Calculate tiles or flooring pieces needed for your room.", R.drawable.tool_tile) { TileTool() },
                 Tool("fuel", "Fuel Cost Trip", "Calculate fuel needed and cost for your trip.", R.drawable.tool_fuel) { FuelTool() },
-                Tool("pomodoro", "Pomodoro timer", "Focus timer with a tomato that drains as time passes, plus breaks.", R.drawable.tool_pomodoro) { PomodoroTool() },
+                Tool("pomodoro", "Pomodoro timer", "Focus timer with a tomato that fills up pixel by pixel as time passes, plus breaks.", R.drawable.tool_pomodoro) { PomodoroTool() },
             ),
         ),
         ToolCategory(
