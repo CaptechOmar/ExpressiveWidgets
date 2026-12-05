@@ -6,6 +6,13 @@ import android.media.RingtoneManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -542,70 +549,92 @@ private val GLYPHS: Map<Char, List<String>> = mapOf(
 )
 private val BLANK = GLYPHS.getValue(' ')
 
-private val DotOn = Color(0xFFF2F2F2)
-private val DotOff = Color(0xFF1C1C1C)
+private val Ink = Color(0xFFDDDDDD)
 
+private val BIG: Map<Char, List<String>> = mapOf(
+    '0' to g(".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."),
+    '1' to g("..#..", ".##..", "#.#..", "..#..", "..#..", "..#..", "#####"),
+    '2' to g(".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"),
+    '3' to g(".###.", "#...#", "....#", ".###.", "....#", "#...#", ".###."),
+    '4' to g("...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."),
+    '5' to g("#####", "#....", "####.", "....#", "....#", "#...#", ".###."),
+    '6' to g(".###.", "#....", "####.", "#...#", "#...#", "#...#", ".###."),
+    '7' to g("#####", "....#", "...#.", "...#.", "..#..", "..#..", "..#.."),
+    '8' to g(".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."),
+    '9' to g(".###.", "#...#", "#...#", ".####", "....#", "#...#", ".###."),
+)
+
+/** Square pixels with a hairline gap, only the lit ones are drawn. */
 @Composable
-private fun DotText(text: String, cell: Dp, on: Color = DotOn, off: Color = DotOff) {
-    val glyphs = text.map { GLYPHS[it] ?: BLANK }
-    val cols = glyphs.sumOf { it[0].length } + max(0, glyphs.size - 1)
+private fun PixelText(text: String, cell: Dp, glyphs: Map<Char, List<String>>, color: Color) {
+    val gl = text.map { glyphs[it] ?: BLANK }
+    val cols = gl.sumOf { it[0].length } + max(0, gl.size - 1)
     Canvas(Modifier.size(cell * cols, cell * 7)) {
         val c = cell.toPx()
+        val gap = c * 0.05f
         var x0 = 0
-        glyphs.forEach { gl ->
-            val w = gl[0].length
+        gl.forEach { glyph ->
+            val w = glyph[0].length
             for (r in 0 until 7) for (k in 0 until w) {
-                drawCircle(if (gl[r][k] == '#') on else off, c * 0.42f, Offset((x0 + k + 0.5f) * c, (r + 0.5f) * c))
+                if (glyph[r][k] == '#') drawRect(color, Offset((x0 + k) * c + gap, r * c + gap), Size(c - 2 * gap, c - 2 * gap))
             }
             x0 += w + 1
         }
     }
 }
 
-// ---------------------------------------------------------------- the pixel tomato
+// ---------------------------------------------------------------- the pixel tomato (12 x 12)
 
+// L/l: leaf (light/dark), R: body, W: the shine
 private val TOMATO = listOf(
-    ".......GG.......",
-    "....GG.GG.GG....",
-    "...GGGGGGGGGG...",
-    "..RRRGGGGGGRRR..",
-    ".RRRRRRRRRRRRRR.",
-    "RRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRR",
-    ".RRRRRRRRRRRRRR.",
-    "..RRRRRRRRRRRR..",
-    "....RRRRRRRR....",
+    ".....LL.....",
+    "...LllllL...",
+    "..RRlLLlRR..",
+    ".RRRRRRRRRR.",
+    "RRRWRRRRRRRR",
+    "RRWRRRRRRRRR",
+    "RRRRRRRRRRRR",
+    "RRRRRRRRRRRR",
+    "RRRRRRRRRRRR",
+    ".RRRRRRRRRR.",
+    "..RRRRRRRR..",
+    "...RRRRRR...",
 )
+private const val TOMATO_CELLS = 110
+// from this column on, a row of the body is the darker red
+private val SHADE_FROM = intArrayOf(99, 99, 99, 9, 9, 8, 7, 7, 5, 3, 0, 0)
 
+private fun rgb(r: Int, g: Int, b: Int) = Color(r / 255f, g / 255f, b / 255f)
+private fun bright(c: Color, k: Float) = Color((c.red * k).coerceAtMost(1f), (c.green * k).coerceAtMost(1f), (c.blue * k).coerceAtMost(1f))
+
+/**
+ * Cells light up one after another from the top, left to right. The cell being reached flashes
+ * half-bright once a second until its turn is done, then stays lit.
+ */
 @Composable
-private fun PixelTomato(elapsed: Float, blinkOn: Boolean, modifier: Modifier = Modifier) {
-    val body = remember {
-        buildList { TOMATO.forEachIndexed { r, row -> row.forEachIndexed { k, ch -> if (ch == 'R') add(r to k) } } }
-            .sortedWith(compareBy({ it.first }, { it.second }))
-    }
-    // body pixels light up one by one from the top; the one being reached blinks
-    val lit = (elapsed.coerceIn(0f, 1f) * body.size).toInt()
-    val index = HashMap<Int, Int>().also { m -> body.forEachIndexed { i, (r, k) -> m[r * 16 + k] = i } }
+private fun PixelTomato(lit: Int, half: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier.aspectRatio(1f)) {
-        val c = size.width / 16f
-        val gap = c * 0.05f
+        val c = size.width / 12f
+        val gap = c * 0.045f
+        var n = 0
         TOMATO.forEachIndexed { r, row ->
             row.forEachIndexed { k, ch ->
                 if (ch == '.') return@forEachIndexed
-                val i = index[r * 16 + k] ?: -1
-                val color = when {
-                    ch == 'G' -> Color(0xFF4CAF50)
-                    i < lit -> Color(0xFFE5392B)
-                    i == lit && blinkOn -> Color(0xFFE5392B)
-                    else -> Color(0xFF262626)
+                val i = n++
+                val dim: Color
+                val on: Color
+                when (ch) {
+                    'L' -> { dim = rgb(20, 42, 26); on = rgb(67, 142, 89) }
+                    'l' -> { dim = rgb(11, 35, 18); on = rgb(35, 119, 59) }
+                    'W' -> { dim = rgb(75, 75, 75); on = rgb(75, 75, 75) }
+                    else -> { dim = if (k >= SHADE_FROM[r]) rgb(67, 22, 19) else rgb(74, 29, 26); on = bright(dim, 3.1f) }
                 }
-                drawRoundRect(color, Offset(k * c + gap, r * c + gap), Size(c - 2 * gap, c - 2 * gap), CornerRadius(c * 0.2f))
+                val color = when {
+                    i < lit -> on
+                    i == lit && half -> lerp(dim, on, 0.5f)
+                    else -> dim
+                }
+                drawRect(color, Offset(k * c + gap, r * c + gap), Size(c - 2 * gap, c - 2 * gap))
             }
         }
     }
@@ -646,118 +675,131 @@ private fun RunDialog() {
 
 @Composable
 private fun RunPage(dim: Boolean, onDim: () -> Unit) {
-    val detailed = true
     val ctx = LocalContext.current
     val rem = Pomodoro.remaining()
     val secs = ceil(rem / 1000.0).toInt()
     val mm = (secs / 60).coerceAtMost(99)
     val ss = secs % 60
-    val frac = (rem.toFloat() / Pomodoro.totalMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
-    val elapsed = 1f - frac
-    val blinkOn = (Pomodoro.now / 400L) % 2L == 0L
-    val pill = Color(0xFF1A1A1A)
+    val total = Pomodoro.totalMs.coerceAtLeast(1L)
+    val elapsedMs = (total - rem).coerceIn(0L, total)
+    val cellMs = total / TOMATO_CELLS.toDouble()
+    val lit = (elapsedMs / cellMs).toInt().coerceAtMost(TOMATO_CELLS)
+    val half = (((elapsedMs - lit * cellMs) / 1000.0).toInt() % 2) == 0
+
+    var chrome by remember { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
+    // the buttons show for a moment, then fade away; a tap brings them back
+    LaunchedEffect(chrome, menu, Pomodoro.paused) {
+        if (chrome && !menu && !Pomodoro.paused) {
+            delay(2500)
+            chrome = false
+        }
+    }
     val dateText = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEE MM/dd", Locale.ENGLISH)).uppercase(Locale.ENGLISH) }
-    val timeFmt = remember { DateTimeFormatter.ofPattern("h:mma", Locale.ENGLISH) }
-    fun clock(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(timeFmt).uppercase(Locale.ENGLISH)
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            IconButton({ Pomodoro.showing = false }, Modifier.align(Alignment.CenterStart)) {
-                Icon(painterResource(R.drawable.pm_down), "Minimise", tint = Color.White)
-            }
-            Surface(shape = CircleShape, color = pill, modifier = Modifier.align(Alignment.Center)) {
-                Box(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) { DotText(dateText, 3.dp, Color(0xFFB0B0B0)) }
-            }
-            if (detailed) Row(Modifier.align(Alignment.CenterEnd)) {
-                IconButton(onDim) { Icon(painterResource(R.drawable.pm_bright), "Dim screen", tint = if (dim) Color(0xFFE5392B) else Color.White) }
-                Box {
-                    IconButton({ menu = true }) { Icon(painterResource(R.drawable.pm_more), "More", tint = Color.White) }
-                    DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(if (Pomodoro.repeat) "Repeat: on" else "Repeat: off") },
-                            onClick = { Pomodoro.repeat = !Pomodoro.repeat; menu = false },
-                        )
-                        DropdownMenuItem(text = { Text("Add 1 minute") }, onClick = { Pomodoro.adjust(60_000); menu = false })
-                        DropdownMenuItem(
-                            text = { Text(if (Pomodoro.phase == 0) "Skip to break" else "Skip to focus") },
-                            onClick = { Pomodoro.advance(false); menu = false },
-                        )
+    Box(Modifier.fillMaxSize().clickableNoRipple { chrome = !chrome }) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val u = min(maxWidth.value, maxHeight.value / 1.25f).dp
+            val dc = u * 0.0275f
+            val btn = u * 0.1f
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                PixelTomato(lit, half, Modifier.size(u * 0.36f))
+                Spacer(Modifier.height(u * 0.11f))
+                PixelText("%02d".format(mm), dc, BIG, Ink)
+                Spacer(Modifier.height(dc * 2))
+                Box(Modifier.width(dc * 11).height(dc)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val c = dc.toPx()
+                        val gap = c * 0.05f
+                        listOf(3, 7).forEach { k -> drawRect(Ink, Offset(k * c + gap, gap), Size(c - 2 * gap, c - 2 * gap)) }
+                    }
+                    AnimatedVisibility(chrome, Modifier.align(Alignment.CenterStart).offset(x = -(btn + dc)), enter = fadeIn(), exit = fadeOut()) {
+                        RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) }
+                    }
+                    AnimatedVisibility(chrome, Modifier.align(Alignment.CenterEnd).offset(x = btn + dc), enter = fadeIn(), exit = fadeOut()) {
+                        RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) }
                     }
                 }
-            }
-        }
-        if (detailed) {
-            Row(
-                Modifier.padding(start = 12.dp, top = 4.dp).clickableNoRipple { Pomodoro.advance(false) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(if (Pomodoro.phase == 0) "Focus" else "Break", color = Color.White, fontSize = 22.sp)
-                Icon(painterResource(R.drawable.pm_next), null, Modifier.size(22.dp), tint = Color(0xFFAAAAAA))
+                Spacer(Modifier.height(dc * 2))
+                PixelText("%02d".format(ss), dc, BIG, Ink)
+                Spacer(Modifier.height(u * 0.094f))
+                DatePill(u, dateText)
             }
         }
 
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val wide = maxWidth > maxHeight * 1.1f
-            val stackH = maxHeight * 0.36f
-            val cell = min(stackH.value / 23f, (maxWidth.value * 0.28f) / 11f).dp.coerceAtLeast(3.dp)
-            val tomato = if (wide) min(maxHeight.value * 0.8f, maxWidth.value * 0.42f).dp else min(maxWidth.value * 0.72f, maxHeight.value * 0.5f).dp
-            val stack: @Composable () -> Unit = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(cell)) {
-                    DotText("%02d".format(mm), cell)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(cell * 2)) {
-                        if (detailed) RoundBtn(R.drawable.pm_remove, "Minus one minute", 40.dp) { Pomodoro.adjust(-60_000) }
-                        DotText(":", cell)
-                        if (detailed) RoundBtn(R.drawable.pm_add, "Plus one minute", 40.dp) { Pomodoro.adjust(60_000) }
-                    }
-                    DotText("%02d".format(ss), cell)
-                    if (detailed) {
-                        val end = Pomodoro.now + rem
-                        Text("${clock(Pomodoro.startedAt)} - ${clock(end)}", color = Color(0xFF9A9A9A), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-                    }
+        AnimatedVisibility(chrome, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                IconButton({ Pomodoro.showing = false }, Modifier.align(Alignment.TopStart).padding(top = 8.dp)) {
+                    Icon(painterResource(R.drawable.pm_down), "Minimise", tint = Color.White)
                 }
-            }
-            if (wide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PixelTomato(elapsed, blinkOn, Modifier.size(tomato))
-                    stack()
-                }
-            } else {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
-                    PixelTomato(elapsed, blinkOn, Modifier.size(tomato))
-                    stack()
-                }
-            }
-        }
-
-        if (detailed) {
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 36.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RoundBtn(R.drawable.pm_music, "Music", 60.dp) {
-                    runCatching {
-                        ctx.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                Row(Modifier.align(Alignment.TopEnd).padding(top = 8.dp)) {
+                    IconButton(onDim) { Icon(painterResource(R.drawable.pm_bright), "Dim screen", tint = if (dim) Color(0xFFE5392B) else Color.White) }
+                    Box {
+                        IconButton({ menu = true }) { Icon(painterResource(R.drawable.pm_more), "More", tint = Color.White) }
+                        DropdownMenu(menu, { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(if (Pomodoro.repeat) "Repeat: on" else "Repeat: off") },
+                                onClick = { Pomodoro.repeat = !Pomodoro.repeat; menu = false },
+                            )
+                            DropdownMenuItem(text = { Text("Add 1 minute") }, onClick = { Pomodoro.adjust(60_000); menu = false })
+                            DropdownMenuItem(
+                                text = { Text(if (Pomodoro.phase == 0) "Skip to break" else "Skip to focus") },
+                                onClick = { Pomodoro.advance(false); menu = false },
+                            )
+                        }
                     }
                 }
-                Surface(
-                    onClick = { Pomodoro.toggle() }, shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
-                    color = Color.White, modifier = Modifier.size(width = 120.dp, height = 76.dp),
+                Row(
+                    Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 64.dp).clickableNoRipple { Pomodoro.advance(false) },
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(painterResource(if (Pomodoro.paused) R.drawable.pm_play else R.drawable.pm_pause), if (Pomodoro.paused) "Resume" else "Pause", Modifier.size(34.dp), tint = Color.Black)
-                    }
+                    Text(if (Pomodoro.phase == 0) "Focus" else "Break", color = Color.White, fontSize = 22.sp)
+                    Icon(painterResource(R.drawable.pm_next), null, Modifier.size(22.dp), tint = Color(0xFFAAAAAA))
                 }
-                RoundBtn(R.drawable.pm_stop, "Stop", 60.dp) { Pomodoro.stop() }
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 36.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RoundBtn(R.drawable.pm_music, "Music", 60.dp) {
+                        runCatching {
+                            ctx.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                    Surface(
+                        onClick = { Pomodoro.toggle() }, shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+                        color = Color.White, modifier = Modifier.size(width = 120.dp, height = 76.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(painterResource(if (Pomodoro.paused) R.drawable.pm_play else R.drawable.pm_pause), if (Pomodoro.paused) "Resume" else "Pause", Modifier.size(34.dp), tint = Color.Black)
+                        }
+                    }
+                    RoundBtn(R.drawable.pm_stop, "Stop", 60.dp) { Pomodoro.stop() }
+                }
             }
         }
     }
 }
 
+/** The date in pixel letters inside a dotted outline. */
+@Composable
+private fun DatePill(u: Dp, text: String) {
+    val ink = Color(0xFFE6E6E6)
+    Box(Modifier.size(u * 0.42f, u * 0.085f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val sw = (u * 0.005f).toPx()
+            drawRoundRect(
+                ink, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), CornerRadius(size.height * 0.3f),
+                style = Stroke(sw, pathEffect = PathEffect.dashPathEffect(floatArrayOf(sw * 1.1f, sw * 0.9f))),
+            )
+        }
+        PixelText(text, u * 0.0065f, GLYPHS, ink)
+    }
+}
+
 @Composable
 private fun RoundBtn(icon: Int, desc: String, size: Dp, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = CircleShape, color = Color(0xFF222222), modifier = Modifier.size(size)) {
+    Surface(onClick = onClick, shape = CircleShape, color = Color(0xFF222222), modifier = Modifier.requiredSize(size)) {
         Box(contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), desc, Modifier.size(size * 0.45f), tint = Color.White)
         }
