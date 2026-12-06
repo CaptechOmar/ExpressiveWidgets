@@ -75,6 +75,8 @@ import com.captechomar.widgets.widgets.WidgetUpdater
 class MainActivity : ComponentActivity() {
     private var refresh by mutableIntStateOf(0)
     private var pendingTool by mutableStateOf<String?>(null)
+    // true when the app is opened, false when the activity is only recreated (rotation): the opening animation plays once
+    private var openedFresh = false
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -83,6 +85,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openedFresh = savedInstanceState == null
         enableEdgeToEdge()
         if (savedInstanceState == null) pendingTool = intent?.getStringExtra("open_tool")
         setContent {
@@ -93,7 +96,7 @@ class MainActivity : ComponentActivity() {
                 val inTool = tab == 1 && toolMode != 0
                 LaunchedEffect(pendingTool) { if (pendingTool != null) tab = 1 }
                 // the page on screen trails the tapped tab: the old page animates out, then this swaps to the new one
-                val pageAnim = remember { PageAnim() }
+                val pageAnim = remember { PageAnim(intro = openedFresh) }
                 var shownTab by remember { mutableIntStateOf(tab) }
                 LaunchedEffect(tab) { pageAnim.transition(change = tab != shownTab) { shownTab = tab } }
                 var searching by remember { mutableStateOf(false) }
@@ -190,19 +193,11 @@ private fun WidgetsTab(refresh: Int, wide: Boolean = false) {
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Widgets", style = MaterialTheme.typography.displaySmall, modifier = Modifier.pageItem(0).padding(start = 6.dp))
-        Text(
-            "Tap Add, or long-press your home screen \u2192 Widgets. Long-press a widget to change its shape and colours.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.pageItem(1).padding(start = 6.dp, bottom = 8.dp),
-        )
-        Text("Add a widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.pageItem(2).padding(start = 6.dp))
         // a new random shape for every widget each time the app is opened
         val seed = rememberSaveable { Random.nextInt() }
         val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
-        WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(3 + i)) }
-        WidgetList(refresh, firstSlot = 3 + WidgetKinds.all.size)
+        WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(i)) }
+        WidgetList(refresh, firstSlot = WidgetKinds.all.size)
     }
 }
 
@@ -213,14 +208,7 @@ private fun WidgetsTabWide(refresh: Int) {
     val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
     Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Widgets", style = MaterialTheme.typography.displaySmall, modifier = Modifier.pageItem(0).padding(start = 6.dp))
-            Text(
-                "Tap Add, or long-press your home screen \u2192 Widgets. Long-press a widget to change its shape and colours.",
-                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.pageItem(1).padding(start = 6.dp, bottom = 8.dp),
-            )
-            Text("Add a widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.pageItem(2).padding(start = 6.dp))
-            WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(3 + i)) }
+            WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(i)) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             WidgetList(refresh, firstSlot = 0)

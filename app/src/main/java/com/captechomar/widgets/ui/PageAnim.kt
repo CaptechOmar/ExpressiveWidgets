@@ -28,18 +28,26 @@ import kotlinx.coroutines.launch
  * tool or tapping the tab you are already on never replays it.
  */
 @Stable
-class PageAnim {
+class PageAnim(intro: Boolean = false) {
+    // with [intro] the first page starts hidden and comes in the same way as after a tab change (opening the app)
+    private var pendingIntro = intro
     private val exit = Animatable(0f)
     /** 1 = a full [RISE_DP] below its place, 0 = at rest, below 0 = the overshoot past it. */
-    private val rise = List(SLOTS) { Animatable(0f) }
+    private val rise = List(SLOTS) { Animatable(if (intro) 1f else 0f) }
     /** 0 = not yet visible, 1 = fully in. */
-    private val fade = List(SLOTS) { Animatable(1f) }
+    private val fade = List(SLOTS) { Animatable(if (intro) 0f else 1f) }
 
     /**
      * Runs the whole change. [swap] is called at the moment the old page has left, and must put the new page
      * on screen. With [change] false (the tab was switched back before the swap) it only settles the page.
      */
     suspend fun transition(change: Boolean, swap: () -> Unit) {
+        if (!change && pendingIntro) {
+            pendingIntro = false
+            playEnter()
+            return
+        }
+        pendingIntro = false
         if (!change) {
             exit.animateTo(0f, tween(100, easing = LinearEasing))
             rise.forEach { it.snapTo(0f) }
@@ -52,6 +60,10 @@ class PageAnim {
         fade.forEach { it.snapTo(0f) }
         swap()
         exit.snapTo(0f)
+        playEnter()
+    }
+
+    private suspend fun playEnter() {
         coroutineScope {
             for (i in 0 until SLOTS) {
                 // one after another: each item waits for its turn (invisible until then), then rises on its own spring

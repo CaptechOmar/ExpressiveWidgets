@@ -340,17 +340,11 @@ private fun ToolsPages(
     ) {
         when {
             category == null -> {
-                Text("Tools", style = MaterialTheme.typography.displaySmall, modifier = Modifier.pageItem(0).padding(start = 6.dp))
-                Text(
-                    "Handy things for every day. Pick a category.",
-                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.pageItem(1).padding(start = 6.dp, bottom = 8.dp),
-                )
                 val tiles = (if (favoriteEntries.isNotEmpty()) listOf(favoritesCategory) else emptyList()) + ToolCategories.all
                 tiles.chunked(tileCols).forEachIndexed { row, group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         group.forEachIndexed { col, c ->
-                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f).pageItem(2 + row * tileCols + col)) { setCategory(c.id) }
+                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f).pageItem(row * tileCols + col)) { setCategory(c.id) }
                         }
                         repeat(tileCols - group.size) { Spacer(Modifier.weight(1f)) }
                     }
