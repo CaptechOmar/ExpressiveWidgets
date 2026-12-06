@@ -18,9 +18,10 @@ import kotlinx.coroutines.launch
 /**
  * The page change animation of the Tools and Widgets tabs, timed from a 120 fps screen recording.
  *
- * Switching tabs plays once, in two steps:
- *  1. Exit, 0 to 150 ms: the old page slides up a little (lower items slightly more) and fades to about a third.
- *  2. Enter, from 150 ms: the new page's items come in one after another, [STAGGER_MS] ms apart from the top.
+ * Switching tabs plays once. Each tab has its own instance, so the page that leaves and the page that arrives
+ * are on screen together:
+ *  1. Exit, 0 to 220 ms: the old page drifts up a little (lower items slightly more) and fades out.
+ *  2. Enter, from 50 ms: the new page comes in over the old one, so the screen is never empty, and its items come in one after another, [STAGGER_MS] ms apart from the top.
  *     Each rises from [RISE_DP] below on its own spring while fading in over 200 ms: items near the top are
  *     close to critically damped, items further down get bouncier (about 9% overshoot for the lowest).
  *
@@ -41,31 +42,26 @@ class PageAnim(intro: Boolean = false, private val parent: PageAnim? = null) {
     /** 0 = not yet visible, 1 = fully in. */
     private val fade = List(SLOTS) { Animatable(if (intro) 0f else 1f) }
 
-    /**
-     * Runs the whole change. [swap] is called at the moment the old page has left, and must put the new page
-     * on screen. With [change] false (the tab was switched back before the swap) it only settles the page.
-     */
-    suspend fun transition(change: Boolean, soft: Boolean = false, swap: () -> Unit) {
-        this.soft = soft
-        if (!change && pendingIntro) {
+    /** The page fades out and drifts up; it stays composed while the next page comes in over it. */
+    suspend fun leave() {
+        exit.animateTo(1f, tween(EXIT_MS, easing = LinearEasing))
+    }
+
+    /** Puts the page back at rest, used once it has left or when a change is cut short. */
+    suspend fun reset() {
+        exit.snapTo(0f)
+        rise.forEach { it.snapTo(0f) }
+        fade.forEach { it.snapTo(1f) }
+    }
+
+    /** Opening the app plays the page's entrance once; any other time it just settles. */
+    suspend fun introOrSettle() {
+        if (pendingIntro) {
             pendingIntro = false
             playEnter()
-            return
+        } else {
+            reset()
         }
-        pendingIntro = false
-        if (!change) {
-            exit.animateTo(0f, tween(100, easing = LinearEasing))
-            rise.forEach { it.snapTo(0f) }
-            fade.forEach { it.snapTo(1f) }
-            return
-        }
-        exit.animateTo(1f, tween(EXIT_MS, easing = LinearEasing))
-        // set up the new page's first frame before it exists, so it never shows at rest for a frame
-        rise.forEach { it.snapTo(1f) }
-        fade.forEach { it.snapTo(0f) }
-        swap()
-        exit.snapTo(0f)
-        playEnter()
     }
 
     /** Takes every item off screen, ready for [reveal]. */
@@ -75,7 +71,10 @@ class PageAnim(intro: Boolean = false, private val parent: PageAnim? = null) {
     }
 
     /** Brings the items in one after another from the top, as after a tab change. */
-    suspend fun reveal() = playEnter()
+    suspend fun reveal(soft: Boolean = this.soft) {
+        this.soft = soft
+        playEnter()
+    }
 
     private suspend fun playEnter() {
         val stiffness = if (soft) SOFT_STIFFNESS else STIFFNESS
@@ -101,17 +100,19 @@ class PageAnim(intro: Boolean = false, private val parent: PageAnim? = null) {
     private fun damping(i: Int) = if (soft) 0.88f - 0.18f * (minOf(i, 5) / 5f) else 0.85f - 0.25f * (minOf(i, 5) / 5f)
 
     companion object {
+        /** The new page starts this long after the old one starts to leave, so the two overlap like a crossfade. */
+        const val ENTER_DELAY_MS = 50L
         private const val SLOTS = 12
-        private const val EXIT_MS = 150
+        private const val EXIT_MS = 220
         private const val FADE_MS = 200
         private const val STIFFNESS = 250f
         private const val RISE_DP = 55f
         private const val EXIT_BASE_DP = 7f
         private const val EXIT_STEP_DP = 1.5f
-        private const val EXIT_END_ALPHA = 0.35f
+        private const val EXIT_END_ALPHA = 0f
         private const val STAGGER_MS = 45
         private const val SOFT_STIFFNESS = 150f
-        private const val SOFT_FADE_MS = 340
+        private const val SOFT_FADE_MS = 300
         private const val SOFT_STAGGER_MS = 60
         private const val MAX_STAGGERED = 8
     }

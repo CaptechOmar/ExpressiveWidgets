@@ -39,6 +39,12 @@ import com.captechomar.widgets.ui.tools.Choice
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +93,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         openedFresh = savedInstanceState == null
         enableEdgeToEdge()
+        requestHighRefreshRate()
         if (savedInstanceState == null) pendingTool = intent?.getStringExtra("open_tool")
         setContent {
             AppTheme {
@@ -95,10 +102,29 @@ class MainActivity : ComponentActivity() {
                 var toolMode by remember { mutableIntStateOf(0) }
                 val inTool = tab == 1 && toolMode != 0
                 LaunchedEffect(pendingTool) { if (pendingTool != null) tab = 1 }
-                // the page on screen trails the tapped tab: the old page animates out, then this swaps to the new one
-                val pageAnim = remember { PageAnim(intro = openedFresh) }
+                // each tab animates on its own, so the page that leaves and the page that arrives overlap (a crossfade)
+                val anims = remember { arrayOf(PageAnim(), PageAnim(intro = openedFresh)) }
                 var shownTab by remember { mutableIntStateOf(tab) }
-                LaunchedEffect(tab) { pageAnim.transition(change = tab != shownTab, soft = tab == 0) { shownTab = tab } }
+                var outgoingTab by remember { mutableStateOf<Int?>(null) }
+                LaunchedEffect(tab) {
+                    val arriving = tab
+                    val stale = outgoingTab
+                    outgoingTab = null
+                    stale?.let { anims[it].reset() }
+                    if (arriving == shownTab) {
+                        // opening the app, or the tab was switched back before the change finished
+                        anims[arriving].introOrSettle()
+                        return@LaunchedEffect
+                    }
+                    val leaving = shownTab
+                    anims[arriving].hide()
+                    outgoingTab = leaving
+                    shownTab = arriving
+                    coroutineScope {
+                        launch { anims[leaving].leave(); outgoingTab = null; anims[leaving].reset() }
+                        launch { delay(PageAnim.ENTER_DELAY_MS); anims[arriving].reveal(soft = arriving == 0) }
+                    }
+                }
                 var searching by remember { mutableStateOf(false) }
                 var toolsReset by remember { mutableIntStateOf(0) }
                 val cfg = LocalConfiguration.current
@@ -106,7 +132,17 @@ class MainActivity : ComponentActivity() {
                 val railMode = cfg.smallestScreenWidthDp >= 600
                 // only a tablet in landscape gets the wide layouts; in portrait everything is as on a phone
                 val landscapeWide = railMode && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 720
-                CompositionLocalProvider(LocalPageAnim provides pageAnim) {
+                val pageFor: @Composable (Int) -> Unit = { t ->
+                    CompositionLocalProvider(LocalPageAnim provides anims[t]) {
+                        if (t == 0) WidgetsTab(refresh, wide = landscapeWide)
+                        else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset, wideLayout = landscapeWide) { toolMode = it }
+                    }
+                }
+                // the page that is leaving stays on top, and blocks taps, until it has faded out
+                val pages: @Composable () -> Unit = {
+                    key(shownTab) { pageFor(shownTab) }
+                    outgoingTab?.let { o -> key(o) { Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) { pageFor(o) } } }
+                }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                   Box(Modifier.fillMaxSize()) {
                     if (railMode) {
@@ -121,7 +157,7 @@ class MainActivity : ComponentActivity() {
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     RailItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1) { if (tab == 1) toolsReset++ else tab = 1 }
-                                    RailItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
+                                    RailItem("Widgets", R.drawable.kind_shortcuts, R.drawable.kind_shortcuts, tab == 0) { tab = 0 }
                                     RailItem("Search", R.drawable.sci_lucide_search, R.drawable.sci_lucide_search, false) { searching = true }
                                 }
                             }
@@ -131,8 +167,7 @@ class MainActivity : ComponentActivity() {
                                     else Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom))
                                 ),
                             ) {
-                                if (shownTab == 0) WidgetsTab(refresh, wide = landscapeWide)
-                                else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset, wideLayout = landscapeWide) { toolMode = it }
+                                pages()
                             }
                         }
                     } else {
@@ -140,7 +175,7 @@ class MainActivity : ComponentActivity() {
                         if (tab == 1 && toolMode == 2) Modifier
                         else Modifier.systemBarsPadding().padding(bottom = if (inTool) 0.dp else 84.dp),
                     ) {
-                        if (shownTab == 0) WidgetsTab(refresh) else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset) { toolMode = it }
+                        pages()
                     }
                     if (!inTool) {
                         // floating navigation, styled like the ruler's cm/in and calibrate bar
@@ -152,7 +187,7 @@ class MainActivity : ComponentActivity() {
                                 Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     // tapping Tools while already there goes back to the main tools page
                                     NavItem("Tools", R.drawable.tab_tools, R.drawable.tab_tools_fill, tab == 1) { if (tab == 1) toolsReset++ else tab = 1 }
-                                    NavItem("Widgets", R.drawable.tab_widgets, R.drawable.tab_widgets_fill, tab == 0) { tab = 0 }
+                                    NavItem("Widgets", R.drawable.kind_shortcuts, R.drawable.kind_shortcuts, tab == 0) { tab = 0 }
                                 }
                             }
                             Surface(
@@ -169,8 +204,29 @@ class MainActivity : ComponentActivity() {
                     if (searching) ToolSearch(onDismiss = { searching = false }) { key -> searching = false; pendingTool = key }
                   }
                 }
+            }
+        }
+    }
+
+    /** Asks for the display's fastest mode (120 Hz where there is one); the system or battery saver can still lower it. */
+    private fun requestHighRefreshRate() {
+        try {
+            @Suppress("DEPRECATION")
+            val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+            if (d != null) {
+                val cur = d.mode
+                val best = d.supportedModes
+                    .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                    .maxByOrNull { it.refreshRate }
+                if (best != null) {
+                    window.attributes = window.attributes.apply {
+                        preferredDisplayModeId = best.modeId
+                        preferredRefreshRate = best.refreshRate
+                    }
                 }
             }
+            if (android.os.Build.VERSION.SDK_INT >= 35) window.decorView.setRequestedFrameRate(android.view.View.REQUESTED_FRAME_RATE_CATEGORY_HIGH)
+        } catch (_: Exception) {
         }
     }
 
