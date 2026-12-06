@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
                     shownTab = arriving
                     coroutineScope {
                         launch { anims[leaving].leave(); outgoingTab = null; anims[leaving].reset() }
-                        launch { delay(PageAnim.ENTER_DELAY_MS); anims[arriving].reveal(soft = arriving == 0) }
+                        launch { anims[arriving].reveal(baseDelayMs = PageAnim.TAB_ENTER_DELAY_MS) }
                     }
                 }
                 var searching by remember { mutableStateOf(false) }
