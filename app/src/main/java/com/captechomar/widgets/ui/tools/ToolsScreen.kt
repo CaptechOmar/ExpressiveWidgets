@@ -1,5 +1,8 @@
 package com.captechomar.widgets.ui.tools
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.captechomar.widgets.ui.PageAnim
+import com.captechomar.widgets.ui.LocalPageAnim
 import com.captechomar.widgets.ui.pageItem
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
@@ -131,16 +134,24 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
         if (openTool != null) onOpened()
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // each category list animates its own items; the tiles page uses the tab's animation
+    val rootAnim = LocalPageAnim.current
+    val pageAnims = remember { mutableMapOf<Pair<String?, String?>, PageAnim>() }
 
     suspend fun commitPop() {
         if (committing) return
         val top = if (toolKey != null) Pair<String?, String?>(categoryId, toolKey) else if (categoryId != null) Pair<String?, String?>(categoryId, null) else return
         committing = true
         leavingKey = top
+        // the page being returned to clears while the top page leaves, then its items come back one after another
+        val under = if (toolKey != null) Pair<String?, String?>(categoryId, null) else Pair<String?, String?>(null, null)
+        val underAnim = pageAnims[under] ?: if (under.first == null) rootAnim else null
+        underAnim?.hide()
         kotlinx.coroutines.coroutineScope {
             launch { androidx.compose.animation.core.animate(leaveP.floatValue, 1f, animationSpec = androidx.compose.animation.core.tween(170)) { v, _ -> leaveP.floatValue = v } }
             androidx.compose.animation.core.animate(backP.floatValue, 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 800f)) { v, _ -> backP.floatValue = v }
         }
+        scope.launch { underAnim?.reveal() }
         // take the leaving page out first; it stays invisible until it is gone
         androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
             instant = true
@@ -277,7 +288,16 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
                         .background(MaterialTheme.colorScheme.background)
                         // blank space must not let taps through to the page underneath
                         .pointerInput(Unit) { detectTapGestures { } },
-                ) { Page(pg.first, pg.second) }
+                ) {
+                    // a category list gets its own animation: it plays when the list opens (not when restored)
+                    val parentAnim = LocalPageAnim.current
+                    val own = remember {
+                        if (pg.first != null && pg.second == null) PageAnim(intro = !instant && isTop, parent = parentAnim).also { pageAnims[pg] = it } else null
+                    }
+                    DisposableEffect(pg) { onDispose { if (pageAnims[pg] === own) pageAnims.remove(pg) } }
+                    LaunchedEffect(Unit) { if (!instant && isTop) own?.reveal() }
+                    CompositionLocalProvider(LocalPageAnim provides (own ?: parentAnim)) { Page(pg.first, pg.second) }
+                }
             }
         }
     }
@@ -435,7 +455,7 @@ private fun CategoryTile(category: ToolCategory, index: Int, modifier: Modifier,
     val fallback = pair(index)
     // the colours of the weather tiles: Feels Like red, UV orange, Air Quality green and Pressure purple
     val (bg, fg) = when (category.id) {
-        FAVORITES -> Color(0xFFA34D4C) to Color(0xFFFFE9E7)
+        FAVORITES -> Color(0xFFFE5152) to Color(0xFFFFE9E7)
         "everyday" -> Color(0xFFFF9F00) to Color(0xFF3B2400)
         "health" -> Color(0xFF0C9180) to Color(0xFFD6FFF6)
         "finance" -> Color(0xFF7C4DFF) to Color(0xFFF1E9FF)

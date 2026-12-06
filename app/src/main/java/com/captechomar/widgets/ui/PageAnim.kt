@@ -28,10 +28,12 @@ import kotlinx.coroutines.launch
  * tool or tapping the tab you are already on never replays it.
  */
 @Stable
-class PageAnim(intro: Boolean = false) {
+class PageAnim(intro: Boolean = false, private val parent: PageAnim? = null) {
     // with [intro] the first page starts hidden and comes in the same way as after a tab change (opening the app)
     private var pendingIntro = intro
     private val exit = Animatable(0f)
+    // a page inside the tab (a category list) leaves together with the tab, so it follows the tab's exit
+    private val exitSource: PageAnim get() = parent ?: this
     /** 1 = a full [RISE_DP] below its place, 0 = at rest, below 0 = the overshoot past it. */
     private val rise = List(SLOTS) { Animatable(if (intro) 1f else 0f) }
     /** 0 = not yet visible, 1 = fully in. */
@@ -63,6 +65,15 @@ class PageAnim(intro: Boolean = false) {
         playEnter()
     }
 
+    /** Takes every item off screen, ready for [reveal]. */
+    suspend fun hide() {
+        rise.forEach { it.snapTo(1f) }
+        fade.forEach { it.snapTo(0f) }
+    }
+
+    /** Brings the items in one after another from the top, as after a tab change. */
+    suspend fun reveal() = playEnter()
+
     private suspend fun playEnter() {
         coroutineScope {
             for (i in 0 until SLOTS) {
@@ -76,7 +87,7 @@ class PageAnim(intro: Boolean = false) {
 
     internal fun applyTo(scope: GraphicsLayerScope, index: Int) = with(scope) {
         val i = index.coerceIn(0, SLOTS - 1)
-        val e = exit.value
+        val e = exitSource.exit.value
         translationY = (-(EXIT_BASE_DP + EXIT_STEP_DP * minOf(i, 5)) * e + RISE_DP * rise[i].value) * density
         alpha = (1f - (1f - EXIT_END_ALPHA) * e) * fade[i].value
     }
