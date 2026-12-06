@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
                 // the page on screen trails the tapped tab: the old page animates out, then this swaps to the new one
                 val pageAnim = remember { PageAnim(intro = openedFresh) }
                 var shownTab by remember { mutableIntStateOf(tab) }
-                LaunchedEffect(tab) { pageAnim.transition(change = tab != shownTab) { shownTab = tab } }
+                LaunchedEffect(tab) { pageAnim.transition(change = tab != shownTab, soft = tab == 0) { shownTab = tab } }
                 var searching by remember { mutableStateOf(false) }
                 var toolsReset by remember { mutableIntStateOf(0) }
                 val cfg = LocalConfiguration.current

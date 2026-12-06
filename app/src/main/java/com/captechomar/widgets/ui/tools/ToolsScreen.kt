@@ -214,8 +214,17 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
         toolKey?.let { Pair<String?, String?>(categoryId, it) },
     )
     val shown = stack.takeLast(2)
+    // on a tablet the list stays on screen when the category changes, so its items are cleared and brought back in here
+    fun splitGo(cat: String?, tool: String?, replay: Boolean) {
+        scope.launch {
+            if (replay) rootAnim?.hide()
+            categoryId = cat
+            toolKey = tool
+            if (replay) rootAnim?.reveal()
+        }
+    }
     if (split) {
-        BackHandler(enabled = categoryId != null) { if (toolKey != null) toolKey = null else categoryId = null }
+        BackHandler(enabled = categoryId != null) { if (toolKey != null) splitGo(categoryId, null, true) else splitGo(null, null, true) }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val toolOpen = open != null
             val listWidth by animateDpAsState(if (toolOpen) 380.dp else maxWidth, androidx.compose.animation.core.tween(320), label = "list")
@@ -223,8 +232,8 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
                 Box(Modifier.width(listWidth).fillMaxHeight()) {
                     ToolsPages(
                         category, null, rows, favoriteEntries, favoritesCategory, favorites,
-                        { id -> categoryId = id; toolKey = null },
-                        { id -> toolKey = id },
+                        { id -> splitGo(id, null, true) },
+                        { id -> splitGo(categoryId, id, false) },
                         selectedKey = toolKey,
                         adaptive = true,
                         singleColumn = toolOpen,
