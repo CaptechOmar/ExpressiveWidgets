@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -19,9 +20,9 @@ import kotlinx.coroutines.launch
  *
  * Switching tabs plays once, in two steps:
  *  1. Exit, 0 to 150 ms: the old page slides up a little (lower items slightly more) and fades to about a third.
- *  2. Enter, from 150 ms: the new page rises from [RISE_DP] below while fading in over 200 ms. Every item
- *     starts together on its own spring: items near the top are close to critically damped, items further
- *     down get bouncier (about 9% overshoot for the lowest), so the page settles top to bottom by ~520 ms.
+ *  2. Enter, from 150 ms: the new page's items come in one after another, [STAGGER_MS] ms apart from the top.
+ *     Each rises from [RISE_DP] below on its own spring while fading in over 200 ms: items near the top are
+ *     close to critically damped, items further down get bouncier (about 9% overshoot for the lowest).
  *
  * Items opt in with [pageItem]. Nothing here runs again until the tab changes, so scrolling, opening a
  * tool or tapping the tab you are already on never replays it.
@@ -31,7 +32,7 @@ class PageAnim {
     private val exit = Animatable(0f)
     /** 1 = a full [RISE_DP] below its place, 0 = at rest, below 0 = the overshoot past it. */
     private val rise = List(SLOTS) { Animatable(0f) }
-    /** 0 = the entry starting opacity, 1 = fully in. */
+    /** 0 = not yet visible, 1 = fully in. */
     private val fade = List(SLOTS) { Animatable(1f) }
 
     /**
@@ -53,8 +54,10 @@ class PageAnim {
         exit.snapTo(0f)
         coroutineScope {
             for (i in 0 until SLOTS) {
-                launch { rise[i].animateTo(0f, spring(dampingRatio = damping(i), stiffness = STIFFNESS, visibilityThreshold = 0.001f)) }
-                launch { fade[i].animateTo(1f, tween(FADE_MS, easing = LinearOutSlowInEasing)) }
+                // one after another: each item waits for its turn (invisible until then), then rises on its own spring
+                val wait = (STAGGER_MS * minOf(i, MAX_STAGGERED)).toLong()
+                launch { delay(wait); rise[i].animateTo(0f, spring(dampingRatio = damping(i), stiffness = STIFFNESS, visibilityThreshold = 0.001f)) }
+                launch { delay(wait); fade[i].animateTo(1f, tween(FADE_MS, easing = LinearOutSlowInEasing)) }
             }
         }
     }
@@ -63,7 +66,7 @@ class PageAnim {
         val i = index.coerceIn(0, SLOTS - 1)
         val e = exit.value
         translationY = (-(EXIT_BASE_DP + EXIT_STEP_DP * minOf(i, 5)) * e + RISE_DP * rise[i].value) * density
-        alpha = (1f - (1f - EXIT_END_ALPHA) * e) * (ENTER_START_ALPHA + (1f - ENTER_START_ALPHA) * fade[i].value)
+        alpha = (1f - (1f - EXIT_END_ALPHA) * e) * fade[i].value
     }
 
     private fun damping(i: Int) = 0.85f - 0.25f * (minOf(i, 5) / 5f)
@@ -77,7 +80,8 @@ class PageAnim {
         private const val EXIT_BASE_DP = 7f
         private const val EXIT_STEP_DP = 1.5f
         private const val EXIT_END_ALPHA = 0.35f
-        private const val ENTER_START_ALPHA = 0.25f
+        private const val STAGGER_MS = 45
+        private const val MAX_STAGGERED = 8
     }
 }
 

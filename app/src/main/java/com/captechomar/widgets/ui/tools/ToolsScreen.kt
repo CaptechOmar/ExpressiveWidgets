@@ -348,9 +348,9 @@ private fun ToolsPages(
                 )
                 val tiles = (if (favoriteEntries.isNotEmpty()) listOf(favoritesCategory) else emptyList()) + ToolCategories.all
                 tiles.chunked(tileCols).forEachIndexed { row, group ->
-                    Row(Modifier.pageItem(2 + row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         group.forEachIndexed { col, c ->
-                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f)) { setCategory(c.id) }
+                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f).pageItem(2 + row * tileCols + col)) { setCategory(c.id) }
                         }
                         repeat(tileCols - group.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -359,12 +359,13 @@ private fun ToolsPages(
             open == null -> {
                 Box(Modifier.pageItem(0)) { PageHeader(category.title, onBack = { setCategory(null) }) }
                 rows.chunked(rowCols).forEachIndexed { r, group ->
-                    Row(Modifier.pageItem(1 + r).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         group.forEachIndexed { c, e ->
                             val i = r * rowCols + c
                             Container(
                                 Modifier
                                     .weight(1f).fillMaxHeight()
+                                    .pageItem(1 + i)
                                     .then(if (e.key == selectedKey) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(28.dp)) else Modifier)
                                     .clip(RoundedCornerShape(28.dp)).clickable { setTool(e.key) },
                             ) {
