@@ -1,5 +1,6 @@
 package com.captechomar.widgets.ui.tools
 
+import com.captechomar.widgets.ui.pageItem
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.border
@@ -339,15 +340,15 @@ private fun ToolsPages(
     ) {
         when {
             category == null -> {
-                Text("Tools", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 6.dp))
+                Text("Tools", style = MaterialTheme.typography.displaySmall, modifier = Modifier.pageItem(0).padding(start = 6.dp))
                 Text(
                     "Handy things for every day. Pick a category.",
                     style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+                    modifier = Modifier.pageItem(1).padding(start = 6.dp, bottom = 8.dp),
                 )
                 val tiles = (if (favoriteEntries.isNotEmpty()) listOf(favoritesCategory) else emptyList()) + ToolCategories.all
                 tiles.chunked(tileCols).forEachIndexed { row, group ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.pageItem(2 + row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         group.forEachIndexed { col, c ->
                             CategoryTile(c, row * tileCols + col, Modifier.weight(1f)) { setCategory(c.id) }
                         }
@@ -356,9 +357,9 @@ private fun ToolsPages(
                 }
             }
             open == null -> {
-                PageHeader(category.title, onBack = { setCategory(null) })
+                Box(Modifier.pageItem(0)) { PageHeader(category.title, onBack = { setCategory(null) }) }
                 rows.chunked(rowCols).forEachIndexed { r, group ->
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.pageItem(1 + r).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         group.forEachIndexed { c, e ->
                             val i = r * rowCols + c
                             Container(

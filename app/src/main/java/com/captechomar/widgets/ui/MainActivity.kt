@@ -38,6 +38,7 @@ import com.captechomar.widgets.ui.tools.smoothShape
 import com.captechomar.widgets.ui.tools.Choice
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -91,6 +92,10 @@ class MainActivity : ComponentActivity() {
                 var toolMode by remember { mutableIntStateOf(0) }
                 val inTool = tab == 1 && toolMode != 0
                 LaunchedEffect(pendingTool) { if (pendingTool != null) tab = 1 }
+                // the page on screen trails the tapped tab: the old page animates out, then this swaps to the new one
+                val pageAnim = remember { PageAnim() }
+                var shownTab by remember { mutableIntStateOf(tab) }
+                LaunchedEffect(tab) { pageAnim.transition(change = tab != shownTab) { shownTab = tab } }
                 var searching by remember { mutableStateOf(false) }
                 var toolsReset by remember { mutableIntStateOf(0) }
                 val cfg = LocalConfiguration.current
@@ -98,6 +103,7 @@ class MainActivity : ComponentActivity() {
                 val railMode = cfg.smallestScreenWidthDp >= 600
                 // only a tablet in landscape gets the wide layouts; in portrait everything is as on a phone
                 val landscapeWide = railMode && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp >= 720
+                CompositionLocalProvider(LocalPageAnim provides pageAnim) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                   Box(Modifier.fillMaxSize()) {
                     if (railMode) {
@@ -122,7 +128,7 @@ class MainActivity : ComponentActivity() {
                                     else Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom))
                                 ),
                             ) {
-                                if (tab == 0) WidgetsTab(refresh, wide = landscapeWide)
+                                if (shownTab == 0) WidgetsTab(refresh, wide = landscapeWide)
                                 else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset, wideLayout = landscapeWide) { toolMode = it }
                             }
                         }
@@ -131,7 +137,7 @@ class MainActivity : ComponentActivity() {
                         if (tab == 1 && toolMode == 2) Modifier
                         else Modifier.systemBarsPadding().padding(bottom = if (inTool) 0.dp else 84.dp),
                     ) {
-                        if (tab == 0) WidgetsTab(refresh) else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset) { toolMode = it }
+                        if (shownTab == 0) WidgetsTab(refresh) else ToolsTab(pendingTool, { pendingTool = null }, resetKey = toolsReset) { toolMode = it }
                     }
                     if (!inTool) {
                         // floating navigation, styled like the ruler's cm/in and calibrate bar
@@ -160,6 +166,7 @@ class MainActivity : ComponentActivity() {
                     if (searching) ToolSearch(onDismiss = { searching = false }) { key -> searching = false; pendingTool = key }
                   }
                 }
+                }
             }
         }
     }
@@ -183,19 +190,19 @@ private fun WidgetsTab(refresh: Int, wide: Boolean = false) {
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Widgets", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 6.dp))
+        Text("Widgets", style = MaterialTheme.typography.displaySmall, modifier = Modifier.pageItem(0).padding(start = 6.dp))
         Text(
             "Tap Add, or long-press your home screen \u2192 Widgets. Long-press a widget to change its shape and colours.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+            modifier = Modifier.pageItem(1).padding(start = 6.dp, bottom = 8.dp),
         )
-        Text("Add a widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp))
+        Text("Add a widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.pageItem(2).padding(start = 6.dp))
         // a new random shape for every widget each time the app is opened
         val seed = rememberSaveable { Random.nextInt() }
         val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
-        WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size]) }
-        WidgetList(refresh)
+        WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(3 + i)) }
+        WidgetList(refresh, firstSlot = 3 + WidgetKinds.all.size)
     }
 }
 
@@ -206,17 +213,17 @@ private fun WidgetsTabWide(refresh: Int) {
     val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
     Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Widgets", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 6.dp))
+            Text("Widgets", style = MaterialTheme.typography.displaySmall, modifier = Modifier.pageItem(0).padding(start = 6.dp))
             Text(
                 "Tap Add, or long-press your home screen \u2192 Widgets. Long-press a widget to change its shape and colours.",
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+                modifier = Modifier.pageItem(1).padding(start = 6.dp, bottom = 8.dp),
             )
-            Text("Add a widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp))
-            WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size]) }
+            Text("Add a widget", style = MaterialTheme.typography.titleMedium, modifier = Modifier.pageItem(2).padding(start = 6.dp))
+            WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(3 + i)) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            WidgetList(refresh)
+            WidgetList(refresh, firstSlot = 0)
         }
     }
 }
@@ -243,10 +250,10 @@ private fun ShapeIcon(iconRes: Int, index: Int, polygon: RoundedPolygon, size: D
 }
 
 @Composable
-private fun AddWidgetCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon) {
+private fun AddWidgetCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val awm = AppWidgetManager.getInstance(context)
-    Container {
+    Container(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ShapeIcon(kind.iconRes, index, polygon)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -270,7 +277,7 @@ private fun AddWidgetCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon)
 }
 
 @Composable
-private fun WidgetList(refresh: Int) {
+private fun WidgetList(refresh: Int, firstSlot: Int) {
     val context = LocalContext.current
     val awm = AppWidgetManager.getInstance(context)
     val placed = if (refresh >= 0) {
@@ -279,13 +286,13 @@ private fun WidgetList(refresh: Int) {
         }
     } else emptyList()
 
-    Text("Your widgets", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
+    Text("Your widgets", style = MaterialTheme.typography.titleMedium, modifier = Modifier.pageItem(firstSlot).padding(start = 6.dp, top = 8.dp))
     if (placed.isEmpty()) {
-        Container { Text("No widgets placed yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Container(Modifier.pageItem(firstSlot + 1)) { Text("No widgets placed yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         return
     }
-    placed.forEach { (kind, number, id) ->
-        Container {
+    placed.forEachIndexed { n, (kind, number, id) ->
+        Container(Modifier.pageItem(firstSlot + 1 + n)) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
