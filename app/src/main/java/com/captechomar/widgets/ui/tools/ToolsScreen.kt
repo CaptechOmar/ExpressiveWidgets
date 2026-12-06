@@ -455,7 +455,7 @@ private fun CategoryTile(category: ToolCategory, index: Int, modifier: Modifier,
     val fallback = pair(index)
     // the colours of the weather tiles: Feels Like red, UV orange, Air Quality green and Pressure purple
     val (bg, fg) = when (category.id) {
-        FAVORITES -> Color(0xFFFE5152) to Color(0xFFFFE9E7)
+        FAVORITES -> Color(0xFFFE5152) to Color(0xFF3D0A0B)
         "everyday" -> Color(0xFFFF9F00) to Color(0xFF3B2400)
         "health" -> Color(0xFF0C9180) to Color(0xFFD6FFF6)
         "finance" -> Color(0xFF7C4DFF) to Color(0xFFF1E9FF)
