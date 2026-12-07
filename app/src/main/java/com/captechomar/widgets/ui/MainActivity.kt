@@ -83,6 +83,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
 import com.captechomar.widgets.widgets.BatteryKind
 import com.captechomar.widgets.widgets.MusicKind
+import com.captechomar.widgets.widgets.DrawingKind
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.WidgetKind
 import com.captechomar.widgets.widgets.WidgetKinds
@@ -337,6 +338,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                     kind === MusicKind -> MusicCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === BatteryKind -> BatteryCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === SavingsKind -> SavingsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
+                    kind === DrawingKind -> DrawingCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(i))
                 }
             }

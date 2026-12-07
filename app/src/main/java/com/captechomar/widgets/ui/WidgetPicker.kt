@@ -1,6 +1,7 @@
 package com.captechomar.widgets.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
@@ -33,7 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -42,10 +48,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.captechomar.widgets.R
+import com.captechomar.widgets.widgets.DrawingKind
+import com.captechomar.widgets.widgets.Palettes
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.WidgetKind
 import com.captechomar.widgets.widgets.WidgetVariant
 import com.captechomar.widgets.widgets.WidgetVariants
+
+/** Every card with a picture is this tall (the height of the Music and Savings cards, the tallest) and has this gap under its title. */
+private val PICTURE_CARD_ROW = 181.dp
+private val PICTURE_CARD_ICON_GAP = 25.dp
 
 /**
  * A card on the Widgets tab for a widget that comes in several shapes. There is no Add button: the title sits at the
@@ -55,14 +67,14 @@ import com.captechomar.widgets.widgets.WidgetVariants
 @Composable
 internal fun PictureCard(
     kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier,
-    rowHeight: Dp, iconGap: Dp, onClick: () -> Unit, picture: @Composable () -> Unit,
+    onClick: () -> Unit, picture: @Composable () -> Unit,
 ) {
     Container(modifier.clip(RoundedCornerShape(28.dp)).clickable(onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().height(rowHeight), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().height(PICTURE_CARD_ROW), horizontalArrangement = Arrangement.SpaceBetween) {
             // the title sits at the top and the icon below it
             Column(Modifier.padding(start = 10.dp, top = 9.dp)) {
                 Text(kind.title, style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(iconGap))
+                Spacer(Modifier.height(PICTURE_CARD_ICON_GAP))
                 ShapeIcon(kind.iconRes, index, polygon, 70.dp)
             }
             picture()
@@ -73,21 +85,28 @@ internal fun PictureCard(
 /** The Music card: a picture of the 2 x 2 music widget. */
 @Composable
 internal fun MusicCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    PictureCard(kind, index, polygon, modifier, rowHeight = 181.dp, iconGap = 25.dp, onClick = onClick) {
+    PictureCard(kind, index, polygon, modifier, onClick = onClick) {
         MusicWidgetPicture(Modifier.padding(top = 13.dp).size(147.dp))
     }
 
 /** The Batteries card: a picture of a battery bar. */
 @Composable
 internal fun BatteryCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    PictureCard(kind, index, polygon, modifier, rowHeight = 158.dp, iconGap = 25.dp, onClick = onClick) {
+    PictureCard(kind, index, polygon, modifier, onClick = onClick) {
         Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { BatteryWidgetPicture() }
+    }
+
+/** The Drawing card: a picture of the drawing widget. */
+@Composable
+internal fun DrawingCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, onClick = onClick) {
+        DrawingWidgetPicture(Modifier.padding(top = 4.dp).size(112.dp))
     }
 
 /** The Savings card: a picture of the savings widget. */
 @Composable
 internal fun SavingsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    PictureCard(kind, index, polygon, modifier, rowHeight = 181.dp, iconGap = 25.dp, onClick = onClick) {
+    PictureCard(kind, index, polygon, modifier, onClick = onClick) {
         SavingsWidgetPicture(Modifier.fillMaxHeight())
     }
 
@@ -135,6 +154,29 @@ private fun BatteryWidgetPicture(modifier: Modifier = Modifier) {
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
             )
         }
+    }
+}
+
+/**
+ * A picture of the drawing widget: the rounded card with a wavy line on it, the same drawing the launcher's widget
+ * picker shows. The colours are the widget's own, taken from the wallpaper, so they follow Material You and light or
+ * dark mode like the widget does.
+ */
+@Composable
+private fun DrawingWidgetPicture(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    val col = remember(c.primary, c.secondaryContainer, dark) { Palettes.resolve(context, DrawingKind.defaultConfig.palette) }
+    Canvas(modifier) {
+        val k = size.minDimension / 110f
+        drawRoundRect(Color(col.container), cornerRadius = CornerRadius(28f * k))
+        val line = Path().apply {
+            moveTo(24f * k, 72f * k)
+            cubicTo(34f * k, 30f * k, 46f * k, 92f * k, 58f * k, 52f * k)
+            cubicTo(70f * k, 12f * k, 80f * k, 42f * k, 88f * k, 66f * k)
+        }
+        drawPath(line, Color(col.content), style = Stroke(width = 6f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -207,12 +249,14 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
 @Composable
 private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant) {
     val context = LocalContext.current
-    val w = 960
+    // the drawing widget is a square: shown at its own size, not stretched over the whole card
+    val square = kind === DrawingKind
+    val w = if (square) 480 else 960
     val h = WidgetVariants.previewHeight(kind, variant.previewConfig, w)
     val bitmap: Bitmap = remember(kind, variant.id) { kind.render(context, variant.previewConfig, w, h) }
     Image(
         bitmap.asImageBitmap(), contentDescription = "${variant.title} ${kind.title} widget",
-        modifier = Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),
+        modifier = if (square) Modifier.size(150.dp) else Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),
         contentScale = ContentScale.FillWidth,
     )
 }

@@ -24,6 +24,7 @@ object WidgetVariants {
         MusicKind -> music
         BatteryKind -> battery
         SavingsKind -> savings
+        DrawingKind -> drawing
         else -> emptyList()
     }
 
@@ -44,6 +45,15 @@ object WidgetVariants {
             WidgetVariant("rounded", "Rounded", "Bars with soft corners.", base.copy(roundness = 0.6f)),
             WidgetVariant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f)),
             WidgetVariant("square", "Square", "Sharp corners, like a strip of tiles.", base.copy(roundness = 0f)),
+        )
+    }
+
+    private val drawing: List<WidgetVariant> = DrawingKind.defaultConfig.let { base ->
+        listOf(
+            WidgetVariant("round", "Round", "Big round corners, like the picture.", base),
+            WidgetVariant("rounded", "Rounded", "Softer corners.", base.copy(roundness = 0.6f)),
+            WidgetVariant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f)),
+            WidgetVariant("square", "Square", "Sharp corners, like a sheet of paper.", base.copy(roundness = 0f)),
         )
     }
 
@@ -74,6 +84,7 @@ object WidgetVariants {
         when (kind) {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
             SavingsKind -> ceil(width * 110f / 250f).toInt()
+            DrawingKind -> width
             else -> ceil(width * 56f / 250f).toInt()
         }
 
