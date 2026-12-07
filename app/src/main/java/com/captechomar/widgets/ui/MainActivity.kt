@@ -314,7 +314,10 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
             // the cards clear while the page leaves, then come back one after another
             if (listBelow) rootAnim?.hide()
             leave.animateTo(1f, tween(170))
+            // the page is taken out first; only a few frames later, once it is really gone, is the animation reset,
+            // so the page can't pop back for a frame (the flash on older Android versions)
             picker = -1
+            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
             leave.snapTo(0f)
             closing = false
             if (listBelow) rootAnim?.reveal()
