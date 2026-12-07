@@ -18,6 +18,7 @@ object WidgetVariants {
     fun of(kind: WidgetKind): List<WidgetVariant> = when (kind) {
         MusicKind -> music
         BatteryKind -> battery
+        SavingsKind -> savings
         else -> emptyList()
     }
 
@@ -41,10 +42,23 @@ object WidgetVariants {
         )
     }
 
+    private val savings: List<WidgetVariant> = SavingsKind.defaultConfig.let { base ->
+        val plain = base.savings.copy(expressive = false)
+        listOf(
+            WidgetVariant("wavy", "Wavy", "Round corners and a wavy progress line.", base),
+            WidgetVariant("rounded", "Rounded", "Softer corners with the wavy line.", base.copy(roundness = 0.6f)),
+            WidgetVariant("flat", "Flat", "A plain progress bar instead of the wave.", base.copy(savings = plain)),
+            WidgetVariant("square", "Square", "Sharp corners and a plain progress bar.", base.copy(roundness = 0f, savings = plain)),
+        )
+    }
+
     /** Height in pixels of a preview of [kind] that is [width] pixels wide. */
     fun previewHeight(kind: WidgetKind, config: WidgetConfig, width: Int): Int =
-        if (kind === MusicKind) ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
-        else ceil(width * 56f / 250f).toInt()
+        when (kind) {
+            MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
+            SavingsKind -> ceil(width * 110f / 250f).toInt()
+            else -> ceil(width * 56f / 250f).toInt()
+        }
 
     const val ACTION_VARIANT_ADDED = "com.captechomar.widgets.VARIANT_ADDED"
     private const val EXTRA_VARIANT = "variant"

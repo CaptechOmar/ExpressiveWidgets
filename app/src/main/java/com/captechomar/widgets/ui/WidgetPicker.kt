@@ -1,6 +1,7 @@
 package com.captechomar.widgets.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +34,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -78,8 +88,15 @@ internal fun MusicCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, mo
 /** The Batteries card: a picture of a battery bar. */
 @Composable
 internal fun BatteryCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    PictureCard(kind, index, polygon, modifier, rowHeight = 158.dp, iconGap = 8.dp, onClick = onClick) {
+    PictureCard(kind, index, polygon, modifier, rowHeight = 158.dp, iconGap = 25.dp, onClick = onClick) {
         Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { BatteryWidgetPicture() }
+    }
+
+/** The Savings card: a picture of the savings widget. */
+@Composable
+internal fun SavingsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, rowHeight = 181.dp, iconGap = 25.dp, onClick = onClick) {
+        SavingsWidgetPicture(Modifier.width(159.dp).fillMaxHeight())
     }
 
 /**
@@ -126,6 +143,72 @@ private fun BatteryWidgetPicture(modifier: Modifier = Modifier) {
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
             )
         }
+    }
+}
+
+/** A picture of the savings widget (name, amount, target and a wavy progress line) in the colours of the colour scheme. */
+@Composable
+private fun SavingsWidgetPicture(modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    val text = c.onSecondaryContainer
+    val dim = text.copy(alpha = 0.75f)
+    Column(
+        modifier.clip(RoundedCornerShape(28.dp)).background(c.secondaryContainer.copy(alpha = 0.35f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text("Savings", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = dim)
+                Text("My Goal", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1)
+            }
+            Box(
+                Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center,
+            ) { Text("\uD83D\uDCBB", fontSize = 18.sp) }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            "0% this month", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1,
+            modifier = Modifier.clip(CircleShape).background(c.secondaryContainer.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("\$400", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = text, maxLines = 1, modifier = Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text("target", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = dim)
+                Text("\$1,000", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        WavyProgress(0.4f, c.primary, text.copy(alpha = 0.25f), Modifier.fillMaxWidth().height(14.dp))
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("40%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = dim)
+            Text("left \$600", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = dim)
+        }
+    }
+}
+
+/** A wavy line up to [progress], then a thin track with a dot at its end. */
+@Composable
+private fun WavyProgress(progress: Float, color: Color, track: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val cy = size.height / 2f
+        val split = w * progress
+        val amp = size.height * 0.22f
+        val wave = size.height * 1.6f
+        val path = Path().apply {
+            moveTo(0f, cy)
+            var x = 0f
+            while (x <= split) {
+                lineTo(x, cy + amp * sin(x / wave * 2f * PI.toFloat()))
+                x += 2f
+            }
+        }
+        drawPath(path, color, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(track, Offset(split + 4.dp.toPx(), cy), Offset(w - 4.dp.toPx(), cy), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(color, radius = 2.dp.toPx(), center = Offset(w - 3.dp.toPx(), cy))
     }
 }
 
