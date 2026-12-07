@@ -20,6 +20,12 @@ abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvi
         WidgetUpdater.update(context, kind, appWidgetId)
     }
 
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        super.onReceive(context, intent)
+        // a widget added from a shape picker page starts with the settings of the shape that was tapped
+        if (intent.action == WidgetVariants.ACTION_VARIANT_ADDED) WidgetVariants.onAdded(context, kind, intent)
+    }
+
     override fun onEnabled(context: Context) {
         UpdateWorker.schedule(context)
     }
@@ -31,13 +37,7 @@ abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvi
 
 class BatteryWidgetProvider : BaseWidgetProvider(BatteryKind)
 
-class MusicWidgetProvider : BaseWidgetProvider(MusicKind) {
-    override fun onReceive(context: Context, intent: android.content.Intent) {
-        super.onReceive(context, intent)
-        // a widget added from the shape picker page starts with the settings of the shape that was tapped
-        if (intent.action == MusicVariants.ACTION_VARIANT_ADDED) MusicVariants.onAdded(context, intent)
-    }
-}
+class MusicWidgetProvider : BaseWidgetProvider(MusicKind)
 
 class SavingsWidgetProvider : BaseWidgetProvider(SavingsKind)
 

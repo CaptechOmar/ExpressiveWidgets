@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -79,6 +81,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
+import com.captechomar.widgets.widgets.BatteryKind
 import com.captechomar.widgets.widgets.MusicKind
 import com.captechomar.widgets.widgets.WidgetKind
 import com.captechomar.widgets.widgets.WidgetKinds
@@ -177,11 +180,16 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     } else {
+                    // The page runs behind the floating bar (nothing solid under it); lists add the bar's height to
+                    // their bottom padding instead. With a tool open there is no bar, only the system navigation.
+                    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     Box(
                         if (tab == 1 && toolMode == 2) Modifier
-                        else Modifier.systemBarsPadding().padding(bottom = if (inTool) 0.dp else 84.dp),
+                        else Modifier
+                            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                            .padding(bottom = if (inTool) navInset else 0.dp),
                     ) {
-                        pages()
+                        CompositionLocalProvider(LocalBottomBarPad provides (if (inTool) 0.dp else navInset + 84.dp)) { pages() }
                     }
                     if (!inTool) {
                         // floating navigation, styled like the ruler's cm/in and calibrate bar
@@ -277,8 +285,10 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
     val seed = rememberSaveable { Random.nextInt() }
     val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
     val rootScroll = rememberScrollState()
+    val bottomPad = LocalBottomBarPad.current
 
-    var picker by rememberSaveable { mutableStateOf(false) }
+    // which widget's picker page is open (an index into WidgetKinds.all), or -1 for none
+    var picker by rememberSaveable { mutableIntStateOf(-1) }
     var closing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val rootAnim = LocalPageAnim.current
@@ -287,47 +297,50 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
     val enter = remember { Animatable(1f) }
     val leave = remember { Animatable(0f) }
 
-    val open: () -> Unit = {
-        if (!picker && !closing) scope.launch {
+    val open: (Int) -> Unit = { which ->
+        if (picker < 0 && !closing) scope.launch {
             pickerAnim.hide()
             enter.snapTo(0f)
-            picker = true
+            picker = which
             launch { enter.animateTo(1f, tween(220)) }
             pickerAnim.reveal()
         }
     }
     val close: () -> Unit = {
-        if (picker && !closing) scope.launch {
+        if (picker >= 0 && !closing) scope.launch {
             closing = true
             // the cards clear while the page leaves, then come back one after another
             if (listBelow) rootAnim?.hide()
             leave.animateTo(1f, tween(170))
-            picker = false
+            picker = -1
             leave.snapTo(0f)
             closing = false
             if (listBelow) rootAnim?.reveal()
         }
     }
-    BackHandler(enabled = picker && !closing) { close() }
+    BackHandler(enabled = picker >= 0 && !closing) { close() }
 
     Box(modifier) {
         Column(
             Modifier
                 .fillMaxSize()
                 // the cards fade out as the picker comes in and back in as it leaves
-                .graphicsLayer { alpha = if (picker) 1f - enter.value * (1f - leave.value) else 1f }
+                .graphicsLayer { alpha = if (picker >= 0) 1f - enter.value * (1f - leave.value) else 1f }
                 .verticalScroll(rootScroll)
-                .padding(horizontal = horizontalPadding, vertical = 20.dp),
+                .padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 20.dp + bottomPad),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             WidgetKinds.all.forEachIndexed { i, kind ->
                 val shape = shapes[i % shapes.size]
-                if (kind === MusicKind) MusicCard(i, shape, Modifier.pageItem(i), onClick = open)
-                else AddWidgetCard(kind, i, shape, Modifier.pageItem(i))
+                when {
+                    kind === MusicKind -> MusicCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
+                    kind === BatteryKind -> BatteryCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
+                    else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(i))
+                }
             }
             if (listBelow) WidgetList(refresh, firstSlot = WidgetKinds.all.size)
         }
-        if (picker) {
+        if (picker >= 0) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -345,10 +358,11 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
             ) {
                 CompositionLocalProvider(LocalPageAnim provides pickerAnim) {
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = horizontalPadding, vertical = 20.dp),
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                            .padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 20.dp + bottomPad),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        MusicPickerContent(onBack = close)
+                        WidgetPickerContent(WidgetKinds.all[picker], onBack = close)
                     }
                 }
             }

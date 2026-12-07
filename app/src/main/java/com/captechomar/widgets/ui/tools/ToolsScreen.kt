@@ -364,7 +364,7 @@ private fun ToolsPages(
     val tileCols = if (adaptive && !singleColumn) (maxWidth / 230.dp).toInt().coerceIn(2, 4) else 2
     val rowCols = if (adaptive && !singleColumn) (maxWidth / 360.dp).toInt().coerceIn(1, 3) else 1
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 20.dp + com.captechomar.widgets.ui.LocalBottomBarPad.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when {

@@ -12,8 +12,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** The rounded container every group of settings sits in. */
@@ -50,3 +52,10 @@ fun ActionContainer(title: String, text: String, action: String, onClick: () -> 
         }
     }
 }
+
+/**
+ * How far the bottom of a page's content must stay clear of the floating navigation bar. The page itself runs behind
+ * the bar, so the bar floats over the content with nothing solid behind it, and its scrolling lists add this to
+ * their bottom padding so the last item can still be scrolled clear of the bar.
+ */
+val LocalBottomBarPad = compositionLocalOf { 0.dp }

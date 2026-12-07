@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,33 +37,50 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.captechomar.widgets.R
-import com.captechomar.widgets.widgets.MusicRenderer
-import com.captechomar.widgets.widgets.MusicVariant
-import com.captechomar.widgets.widgets.MusicVariants
-import kotlin.math.ceil
+import com.captechomar.widgets.widgets.WidgetKind
+import com.captechomar.widgets.widgets.WidgetVariant
+import com.captechomar.widgets.widgets.WidgetVariants
 
 /**
- * The Music card on the Widgets tab. There is no Add button: the card shows a picture of a widget, and tapping it
- * opens the page with the shapes to choose from. [polygon] and [index] give the note its shape and colour like the
- * other cards.
+ * A card on the Widgets tab for a widget that comes in several shapes. There is no Add button: the title sits at the
+ * top left, the widget's icon below it and a [picture] of a widget on the right. Tapping the card opens the page with
+ * the shapes to choose from. [polygon] and [index] give the icon its shape and colour like the other cards.
  */
 @Composable
-internal fun MusicCard(index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun PictureCard(
+    kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier,
+    rowHeight: Dp, iconGap: Dp, onClick: () -> Unit, picture: @Composable () -> Unit,
+) {
     Container(modifier.clip(RoundedCornerShape(28.dp)).clickable(onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().height(181.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            // the title sits at the top and the note below it
+        Row(Modifier.fillMaxWidth().height(rowHeight), horizontalArrangement = Arrangement.SpaceBetween) {
+            // the title sits at the top and the icon below it
             Column(Modifier.padding(start = 10.dp, top = 9.dp)) {
-                Text("Music", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(25.dp))
-                ShapeIcon(R.drawable.kind_music, index, polygon, 70.dp)
+                Text(kind.title, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(iconGap))
+                ShapeIcon(kind.iconRes, index, polygon, 70.dp)
             }
-            MusicWidgetPicture(Modifier.padding(top = 13.dp).size(147.dp))
+            picture()
         }
     }
 }
+
+/** The Music card: a picture of the 2 x 2 music widget. */
+@Composable
+internal fun MusicCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, rowHeight = 181.dp, iconGap = 25.dp, onClick = onClick) {
+        MusicWidgetPicture(Modifier.padding(top = 13.dp).size(147.dp))
+    }
+
+/** The Batteries card: a picture of a battery bar. */
+@Composable
+internal fun BatteryCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, rowHeight = 158.dp, iconGap = 8.dp, onClick = onClick) {
+        Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { BatteryWidgetPicture() }
+    }
 
 /**
  * A picture of the 2 x 2 music widget: album art, play, previous and next, each in its own shape. Every colour comes
@@ -96,6 +115,20 @@ private fun MusicWidgetPicture(modifier: Modifier = Modifier) {
     }
 }
 
+/** A picture of a battery bar filled to 75 %, in the colours of the colour scheme like the music picture. */
+@Composable
+private fun BatteryWidgetPicture(modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    Box(modifier.width(155.dp).height(68.dp).clip(CircleShape).background(c.surfaceContainerHighest)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(0.75f).background(c.secondaryContainer)) {
+            Text(
+                "75%", style = MaterialTheme.typography.headlineMedium, color = c.onSecondaryContainer.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
+            )
+        }
+    }
+}
+
 /** Turns a grey picture into one that runs from [dark] (black) to [light] (white), keeping its transparency. */
 private fun duotone(dark: Color, light: Color): ColorFilter {
     fun row(d: Float, l: Float) = floatArrayOf((l - d) * 0.2126f, (l - d) * 0.7152f, (l - d) * 0.0722f, 0f, d * 255f)
@@ -112,39 +145,39 @@ private fun duotone(dark: Color, light: Color): ColorFilter {
 }
 
 /**
- * The page behind the Music card: the shapes the music widget comes in. Its items take part in the page animation
- * (the header first, then one card per shape), so they come in like the tool categories do. Tapping a shape asks
- * the launcher to add it to the home screen.
+ * The page behind a widget's card: the shapes the widget comes in. Its items take part in the page animation (the
+ * header first, then one card per shape), so they come in like the tool categories do. Tapping a shape asks the
+ * launcher to add it to the home screen.
  */
 @Composable
-internal fun MusicPickerContent(onBack: () -> Unit) {
+internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
     val context = LocalContext.current
     Box(Modifier.pageItem(0)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.tool_back), contentDescription = "Back") }
-            Text("Music", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp))
+            Text(kind.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp))
         }
     }
-    MusicVariants.all.forEachIndexed { i, variant ->
-        Container(Modifier.pageItem(1 + i).clip(RoundedCornerShape(28.dp)).clickable { MusicVariants.requestAdd(context, variant) }) {
+    WidgetVariants.of(kind).forEachIndexed { i, variant ->
+        Container(Modifier.pageItem(1 + i).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(variant.title, style = MaterialTheme.typography.titleLarge)
                 Text(variant.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            VariantPreview(variant)
+            VariantPreview(kind, variant)
         }
     }
 }
 
-/** What the shape looks like on the home screen, drawn by the widget's own renderer with the album art playing now. */
+/** What the shape looks like on the home screen, drawn by the widget's own renderer with its live content. */
 @Composable
-private fun VariantPreview(variant: MusicVariant) {
+private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant) {
     val context = LocalContext.current
     val w = 960
-    val h = ceil(w * MusicRenderer.HEIGHT_RATIO * variant.config.heightScale).toInt()
-    val bitmap: Bitmap = remember(variant.id) { MusicRenderer.render(context, variant.config, w, h) }
+    val h = WidgetVariants.previewHeight(kind, variant.config, w)
+    val bitmap: Bitmap = remember(kind, variant.id) { kind.render(context, variant.config, w, h) }
     Image(
-        bitmap.asImageBitmap(), contentDescription = "${variant.title} music widget",
+        bitmap.asImageBitmap(), contentDescription = "${variant.title} ${kind.title} widget",
         modifier = Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),
         contentScale = ContentScale.FillWidth,
     )
