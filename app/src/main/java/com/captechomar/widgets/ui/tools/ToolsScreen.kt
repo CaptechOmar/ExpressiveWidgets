@@ -38,6 +38,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.foundation.Image
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -369,11 +373,13 @@ private fun ToolsPages(
     ) {
         when {
             category == null -> {
+                // a wide window (a tablet in landscape) has room for the greeting on one line
+                ToolsGreeting(oneLine = adaptive && !singleColumn, Modifier.pageItem(0))
                 val tiles = (if (favoriteEntries.isNotEmpty()) listOf(favoritesCategory) else emptyList()) + ToolCategories.all
                 tiles.chunked(tileCols).forEachIndexed { row, group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         group.forEachIndexed { col, c ->
-                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f).pageItem(row * tileCols + col)) { setCategory(c.id) }
+                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f).pageItem(1 + row * tileCols + col)) { setCategory(c.id) }
                         }
                         repeat(tileCols - group.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -413,6 +419,24 @@ private fun ToolsPages(
             }
         }
     }
+    }
+}
+
+private val MrsSheppards = FontFamily(Font(R.font.mrs_sheppards))
+
+/** The robot at the top of the Tools page with a greeting in handwriting: three lines, or one on a wide window. */
+@Composable
+private fun ToolsGreeting(oneLine: Boolean, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().padding(start = 6.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Image(painterResource(R.drawable.tools_robot), contentDescription = null, modifier = Modifier.size(76.dp))
+        Text(
+            if (oneLine) "Hello, What are you up to today?" else "Hello,\nWhat are you\nup to today?",
+            fontFamily = MrsSheppards, fontSize = 30.sp, lineHeight = 34.sp, color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

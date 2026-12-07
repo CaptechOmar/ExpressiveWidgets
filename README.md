@@ -17,4 +17,5 @@ See `widgets/WidgetKind.kt` for the steps.
 ## Credits
 
 - Weather icons: [Weather Now](https://github.com/Grabstertv/WeatherNowIcons) by Grabster, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The icons stay under that licence; the app code is MIT.
+- Handwriting font on the Tools page: [Mrs Sheppards](https://fonts.google.com/specimen/Mrs+Sheppards) by Alejandro Paul, licensed under the SIL Open Font License 1.1 (`licenses/MrsSheppards-OFL.txt`).
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
