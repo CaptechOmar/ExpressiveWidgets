@@ -52,7 +52,23 @@ object Palettes {
     fun isDark(context: Context) =
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
+    /**
+     * The id of the palette that pictures inside the app use: the app's own colours, so a picture of a widget never
+     * clashes with the screen around it. It is set with [setAppColors] by the screen that draws the picture; with
+     * none set (or on Android 12+, where the app's colours are the wallpaper's Material You ones, like the
+     * widgets') it is the same as "dynamic".
+     */
+    const val APP = "app"
+
+    @Volatile
+    private var appColors: WidgetColors? = null
+
+    fun setAppColors(colors: WidgetColors?) {
+        appColors = colors
+    }
+
     fun resolve(context: Context, id: String): WidgetColors {
+        if (id == APP) return appColors ?: resolve(context, "dynamic")
         val dark = isDark(context)
         if (id == "dynamic" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // the weather card's text and city colours come from the same scheme the app itself is drawn with
@@ -60,6 +76,11 @@ object Palettes {
             return dynamic(context, dark).copy(onTile = s.onSurface.toArgb(), text = s.onSurface.toArgb(), textVar = s.onSurfaceVariant.toArgb(), city = s.primaryContainer.toArgb())
         }
         val s = scheme(if (id == "dynamic") "FOREST" else id, dark)
+        return fromScheme(s)
+    }
+
+    /** The widget colours for a colour scheme: the container and text of a card, and the accents on it. */
+    fun fromScheme(s: androidx.compose.material3.ColorScheme): WidgetColors {
         // Text is drawn straight on the container, exactly like the Expressive Clock's dial, so the
         // pair is surface / onSurface. The bar colour is the first accent that stays readable under that text.
         val content = s.onSurface.toArgb()
