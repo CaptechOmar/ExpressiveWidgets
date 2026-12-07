@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="250dp" android:height="56dp" android:viewportWidth="250" android:viewportHeight="56">
+    <path android:fillColor="@android:color/system_accent2_800" android:pathData="M26,0 H224 A26,26 0 0 1 250,26 V30 A26,26 0 0 1 224,56 H26 A26,26 0 0 1 0,30 V26 A26,26 0 0 1 26,0 Z" />
+    <path android:fillColor="@android:color/system_accent2_700" android:pathData="M28,6 H98 A22,22 0 0 1 120,28 V28 A22,22 0 0 1 98,50 H28 A22,22 0 0 1 6,28 V28 A22,22 0 0 1 28,6 Z" />
+    <path android:fillColor="@android:color/system_accent2_700" android:pathData="M152,6 H222 A22,22 0 0 1 244,28 V28 A22,22 0 0 1 222,50 H152 A22,22 0 0 1 130,28 V28 A22,22 0 0 1 152,6 Z" />
+    <path android:fillColor="@android:color/system_accent1_100" android:pathData="M38,20 H64 A4,4 0 0 1 68,24 V32 A4,4 0 0 1 64,36 H38 A4,4 0 0 1 34,32 V24 A4,4 0 0 1 38,20 Z" />
+    <path android:fillColor="@android:color/system_accent1_100" android:pathData="M70,26 H71 A1,1 0 0 1 72,27 V29 A1,1 0 0 1 71,30 H70 A1,1 0 0 1 69,29 V27 A1,1 0 0 1 70,26 Z" />
+    <path android:fillColor="@android:color/system_accent1_700" android:pathData="M39,23 H53 A2,2 0 0 1 55,25 V31 A2,2 0 0 1 53,33 H39 A2,2 0 0 1 37,31 V25 A2,2 0 0 1 39,23 Z" />
+    <path android:fillColor="@android:color/system_accent1_100" android:fillAlpha="0.55" android:pathData="M80,24 H100 A4,4 0 0 1 104,28 V28 A4,4 0 0 1 100,32 H80 A4,4 0 0 1 76,28 V28 A4,4 0 0 1 80,24 Z" />
+    <path android:fillColor="@android:color/system_accent1_100" android:fillAlpha="0.9" android:pathData="M152,28 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 Z" />
+    <path android:fillColor="@android:color/system_accent1_100" android:fillAlpha="0.9" android:pathData="M174,28 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 Z" />
+    <path android:fillColor="@android:color/system_accent1_100" android:fillAlpha="0.55" android:pathData="M202,24 H224 A4,4 0 0 1 228,28 V28 A4,4 0 0 1 224,32 H202 A4,4 0 0 1 198,28 V28 A4,4 0 0 1 202,24 Z" />
+</vector>

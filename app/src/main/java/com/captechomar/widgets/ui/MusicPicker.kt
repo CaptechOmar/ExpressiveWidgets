@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -40,12 +42,6 @@ import com.captechomar.widgets.widgets.MusicRenderer
 import com.captechomar.widgets.widgets.MusicVariant
 import com.captechomar.widgets.widgets.MusicVariants
 import kotlin.math.ceil
-
-// colours of the picture of the widget on the Music card, taken from the reference screenshot
-private val PreviewPlay = Color(0xFF5CBBA7)
-private val PreviewSkip = Color(0xFF72B6C1)
-private val PreviewPlayIcon = Color(0xFF004B3D)
-private val PreviewSkipIcon = Color(0xFF004141)
 
 /**
  * The Music card on the Widgets tab. There is no Add button: the card shows a picture of a widget, and tapping it
@@ -67,30 +63,52 @@ internal fun MusicCard(index: Int, polygon: RoundedPolygon, modifier: Modifier =
     }
 }
 
-/** A picture of the 2 x 2 music widget: album art, play, previous and next, each in its own shape. */
+/**
+ * A picture of the 2 x 2 music widget: album art, play, previous and next, each in its own shape. Every colour comes
+ * from the app's colour scheme, so the picture follows the wallpaper (Material You) and light or dark mode. The album
+ * art is a grey picture that is tinted from the scheme's secondary container to its content colour.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MusicWidgetPicture(modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
     val cookie = MaterialShapes.Cookie12Sided.toShape()
+    val artTint = remember(c.secondaryContainer, c.onSecondaryContainer) { duotone(c.secondaryContainer, c.onSecondaryContainer) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(11.dp)) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             Image(
                 painterResource(R.drawable.music_preview_art), contentDescription = null,
                 modifier = Modifier.weight(1f).aspectRatio(1f).clip(CircleShape), contentScale = ContentScale.Crop,
+                colorFilter = artTint,
             )
-            Box(Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(PreviewPlay), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(28.dp), tint = PreviewPlayIcon)
+            Box(Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_play), null, Modifier.size(28.dp), tint = c.onPrimary)
             }
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            Box(Modifier.weight(1f).aspectRatio(1f).clip(cookie).background(PreviewSkip), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_skip_previous), null, Modifier.size(28.dp), tint = PreviewSkipIcon)
+            Box(Modifier.weight(1f).aspectRatio(1f).clip(cookie).background(c.tertiary), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_skip_previous), null, Modifier.size(28.dp), tint = c.onTertiary)
             }
-            Box(Modifier.weight(1f).aspectRatio(1f).clip(cookie).background(PreviewSkip), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_skip_next), null, Modifier.size(28.dp), tint = PreviewSkipIcon)
+            Box(Modifier.weight(1f).aspectRatio(1f).clip(cookie).background(c.tertiary), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_skip_next), null, Modifier.size(28.dp), tint = c.onTertiary)
             }
         }
     }
+}
+
+/** Turns a grey picture into one that runs from [dark] (black) to [light] (white), keeping its transparency. */
+private fun duotone(dark: Color, light: Color): ColorFilter {
+    fun row(d: Float, l: Float) = floatArrayOf((l - d) * 0.2126f, (l - d) * 0.7152f, (l - d) * 0.0722f, 0f, d * 255f)
+    return ColorFilter.colorMatrix(
+        ColorMatrix(
+            floatArrayOf(
+                *row(dark.red, light.red),
+                *row(dark.green, light.green),
+                *row(dark.blue, light.blue),
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        ),
+    )
 }
 
 /**

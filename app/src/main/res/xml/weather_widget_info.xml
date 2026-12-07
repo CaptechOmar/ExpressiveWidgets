@@ -10,6 +10,7 @@
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     android:description="@string/widget_weather_desc"
+    android:previewImage="@drawable/widget_preview_weather"
     android:initialLayout="@layout/widget_weather"
     android:widgetFeatures="reconfigurable"
     android:configure="com.captechomar.widgets.ui.WidgetConfigActivity" />

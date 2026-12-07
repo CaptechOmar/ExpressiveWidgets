@@ -242,6 +242,7 @@ class MainActivity : ComponentActivity() {
         com.captechomar.widgets.music.ArtFallback.refreshWallpaper(this)
         com.captechomar.widgets.music.MediaAccess.requestRebind(this)
         WidgetUpdater.updateAll(this)
+        com.captechomar.widgets.widgets.WidgetPreviews.refresh(this)
     }
 }
 
