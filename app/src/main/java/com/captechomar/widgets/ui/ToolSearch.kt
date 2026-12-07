@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,12 +52,16 @@ fun ToolSearch(onDismiss: () -> Unit, onPick: (String) -> Unit) {
         q.split(' ').all { w -> t.title.lowercase().contains(w) || t.description.lowercase().contains(w) || c.title.lowercase().contains(w) }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // the page comes in like the tabs do: the search row first, then each result one after another
+    val anim = remember { PageAnim(intro = true) }
+    LaunchedEffect(Unit) { anim.introOrSettle() }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+      CompositionLocalProvider(LocalPageAnim provides anim) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
           androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 680.dp).systemBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.pageItem(0), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(painterResource(R.drawable.tool_back), contentDescription = "Close search") }
                     OutlinedTextField(
                         value = query, onValueChange = { query = it },
@@ -72,10 +77,10 @@ fun ToolSearch(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                     Text("No tool matches that.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(hits, key = { (c, t) -> "${c.id}/${t.id}" }) { (c, t) ->
+                    itemsIndexed(hits, key = { _, (c, t) -> "${c.id}/${t.id}" }) { i, (c, t) ->
                         Surface(
                             shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable { onPick("${c.id}/${t.id}") },
+                            modifier = Modifier.pageItem(1 + i).fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable { onPick("${c.id}/${t.id}") },
                         ) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Icon(painterResource(t.iconRes), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
@@ -90,5 +95,6 @@ fun ToolSearch(onDismiss: () -> Unit, onPick: (String) -> Unit) {
             }
           }
         }
+      }
     }
 }
