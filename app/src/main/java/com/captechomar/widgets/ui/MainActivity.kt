@@ -74,6 +74,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.graphics.shapes.RoundedPolygon
 import kotlin.random.Random
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import com.captechomar.widgets.widgets.MusicKind
 import com.captechomar.widgets.widgets.WidgetKind
 import com.captechomar.widgets.widgets.WidgetKinds
 import com.captechomar.widgets.widgets.WidgetUpdater
@@ -245,29 +251,106 @@ private fun WidgetsTab(refresh: Int, wide: Boolean = false) {
         WidgetsTabWide(refresh)
         return
     }
-    Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // a new random shape for every widget each time the app is opened
-        val seed = rememberSaveable { Random.nextInt() }
-        val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
-        WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(i)) }
-        WidgetList(refresh, firstSlot = WidgetKinds.all.size)
-    }
+    AddPane(refresh, listBelow = true, Modifier.fillMaxSize())
 }
 
 /** Tablet layout: the widgets that can be added on the left, the ones already placed on the right. */
 @Composable
 private fun WidgetsTabWide(refresh: Int) {
-    val seed = rememberSaveable { Random.nextInt() }
-    val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
     Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            WidgetKinds.all.forEachIndexed { i, kind -> AddWidgetCard(kind, i, shapes[i % shapes.size], Modifier.pageItem(i)) }
-        }
+        AddPane(refresh, listBelow = false, Modifier.weight(1f).fillMaxHeight(), horizontalPadding = 0.dp)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             WidgetList(refresh, firstSlot = 0)
+        }
+    }
+}
+
+/**
+ * The widgets that can be added, one card each. The Music card opens a page of its own with the shapes the music
+ * widget comes in: that page lies over the cards, its items come in with the page animation (like the tool
+ * categories) and Back takes it away again. With [listBelow] the widgets already placed follow the cards.
+ */
+@Composable
+private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp) {
+    // a new random shape for every widget each time the app is opened
+    val seed = rememberSaveable { Random.nextInt() }
+    val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
+    val rootScroll = rememberScrollState()
+
+    var picker by rememberSaveable { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val rootAnim = LocalPageAnim.current
+    // the picker page animates its own items; it still leaves together with the tab
+    val pickerAnim = remember { PageAnim(parent = rootAnim) }
+    val enter = remember { Animatable(1f) }
+    val leave = remember { Animatable(0f) }
+
+    val open: () -> Unit = {
+        if (!picker && !closing) scope.launch {
+            pickerAnim.hide()
+            enter.snapTo(0f)
+            picker = true
+            launch { enter.animateTo(1f, tween(220)) }
+            pickerAnim.reveal()
+        }
+    }
+    val close: () -> Unit = {
+        if (picker && !closing) scope.launch {
+            closing = true
+            // the cards clear while the page leaves, then come back one after another
+            if (listBelow) rootAnim?.hide()
+            leave.animateTo(1f, tween(170))
+            picker = false
+            leave.snapTo(0f)
+            closing = false
+            if (listBelow) rootAnim?.reveal()
+        }
+    }
+    BackHandler(enabled = picker && !closing) { close() }
+
+    Box(modifier) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                // the cards fade out as the picker comes in and back in as it leaves
+                .graphicsLayer { alpha = if (picker) 1f - enter.value * (1f - leave.value) else 1f }
+                .verticalScroll(rootScroll)
+                .padding(horizontal = horizontalPadding, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            WidgetKinds.all.forEachIndexed { i, kind ->
+                val shape = shapes[i % shapes.size]
+                if (kind === MusicKind) MusicCard(i, shape, Modifier.pageItem(i), onClick = open)
+                else AddWidgetCard(kind, i, shape, Modifier.pageItem(i))
+            }
+            if (listBelow) WidgetList(refresh, firstSlot = WidgetKinds.all.size)
+        }
+        if (picker) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val lv = leave.value
+                        val scale = (0.94f + 0.06f * enter.value) * (1f - 0.1f * lv)
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = (enter.value * (1f - lv)).coerceIn(0f, 1f)
+                        shape = RoundedCornerShape(28.dp)
+                        clip = lv > 0f || enter.value < 1f
+                    }
+                    // blank space must not let taps through to the cards underneath
+                    .pointerInput(Unit) { detectTapGestures { } },
+            ) {
+                CompositionLocalProvider(LocalPageAnim provides pickerAnim) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = horizontalPadding, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        MusicPickerContent(onBack = close)
+                    }
+                }
+            }
         }
     }
 }
@@ -281,7 +364,7 @@ private val SHAPES: List<RoundedPolygon> = listOf(
 /** The shape behind a widget's icon: backgrounds alternate primary, secondary and tertiary. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ShapeIcon(iconRes: Int, index: Int, polygon: RoundedPolygon, size: Dp = 72.dp) {
+internal fun ShapeIcon(iconRes: Int, index: Int, polygon: RoundedPolygon, size: Dp = 72.dp) {
     val c = MaterialTheme.colorScheme
     val (bg, fg) = when (index % 3) {
         0 -> c.primaryContainer to c.onPrimaryContainer
