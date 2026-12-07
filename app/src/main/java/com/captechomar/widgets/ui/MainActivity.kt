@@ -154,15 +154,8 @@ class MainActivity : ComponentActivity() {
                     key(shownTab) { pageFor(shownTab) }
                     outgoingTab?.let { o -> key(o) { Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) { pageFor(o) } } }
                 }
-                var configId by rememberSaveable { mutableStateOf<Int?>(null) }
-                val configNav = remember { ConfigNav() }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                  CompositionLocalProvider(LocalOpenWidgetConfig provides { id -> configId = id }) {
                   Box(Modifier.fillMaxSize()) {
-                   Box(Modifier.fillMaxSize().graphicsLayer {
-                       val sc = configNav.baseScale(configId != null)
-                       scaleX = sc; scaleY = sc
-                   }) {
                     if (railMode) {
                         val fullScreen = tab == 1 && toolMode == 2
                         Row(Modifier.fillMaxSize()) {
@@ -224,10 +217,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     }
-                   }
                     if (searching) ToolSearch(onDismiss = { searching = false }) { key -> searching = false; pendingTool = key }
-                    configId?.let { id -> key(id) { ConfigOverlay(id, configNav) { configId = null } } }
-                  }
                   }
                 }
             }
@@ -442,7 +432,6 @@ private fun WidgetList(refresh: Int, firstSlot: Int) {
         }
     } else emptyList()
 
-    val openConfig = LocalOpenWidgetConfig.current
     Text("Your widgets", style = MaterialTheme.typography.titleMedium, modifier = Modifier.pageItem(firstSlot).padding(start = 6.dp, top = 8.dp))
     if (placed.isEmpty()) {
         Container(Modifier.pageItem(firstSlot + 1)) { Text("No widgets placed yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -457,7 +446,10 @@ private fun WidgetList(refresh: Int, firstSlot: Int) {
             ) {
                 Text("${kind.title} #$number", style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = {
-                    openConfig(id)
+                    context.startActivity(
+                        Intent(context, WidgetConfigActivity::class.java)
+                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    )
                 }) { Text("Customize", style = MaterialTheme.typography.titleMedium) }
             }
         }
