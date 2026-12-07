@@ -6,12 +6,17 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import com.captechomar.widgets.data.SavingsConfig
 import com.captechomar.widgets.data.WidgetConfig
 import com.captechomar.widgets.data.WidgetPrefs
 import kotlin.math.ceil
 
 /** One shape of a widget that its picker page offers: the settings a new widget starts with. */
-class WidgetVariant(val id: String, val title: String, val description: String, val config: WidgetConfig)
+class WidgetVariant(
+    val id: String, val title: String, val description: String, val config: WidgetConfig,
+    /** What the picker page draws for this shape, when it should show more than a new widget would (a sample goal). */
+    val previewConfig: WidgetConfig = config,
+)
 
 /** The shapes each widget comes in. A widget with shapes gets a picker page behind its card on the Widgets tab. */
 object WidgetVariants {
@@ -42,13 +47,25 @@ object WidgetVariants {
         )
     }
 
+    /** A savings goal with some progress, for pictures of the savings widget (a new widget starts empty). */
+    fun sampleSavings(config: WidgetConfig): WidgetConfig = config.copy(
+        savings = config.savings.copy(
+            name = "My Goal", target = 1000.0, saved = 400.0,
+            monthKey = SavingsConfig.currentMonth(), monthStart = 400.0,
+        ),
+    )
+
+    // the savings shapes use the mono version of the emoji
     private val savings: List<WidgetVariant> = SavingsKind.defaultConfig.let { base ->
-        val plain = base.savings.copy(expressive = false)
+        val mono = base.savings.copy(monoEmoji = true)
+        val plain = mono.copy(expressive = false)
+        fun variant(id: String, title: String, text: String, config: WidgetConfig) =
+            WidgetVariant(id, title, text, config, previewConfig = sampleSavings(config))
         listOf(
-            WidgetVariant("wavy", "Wavy", "Round corners and a wavy progress line.", base),
-            WidgetVariant("rounded", "Rounded", "Softer corners with the wavy line.", base.copy(roundness = 0.6f)),
-            WidgetVariant("flat", "Flat", "A plain progress bar instead of the wave.", base.copy(savings = plain)),
-            WidgetVariant("square", "Square", "Sharp corners and a plain progress bar.", base.copy(roundness = 0f, savings = plain)),
+            variant("wavy", "Wavy", "Round corners and a wavy progress line.", base.copy(savings = mono)),
+            variant("rounded", "Rounded", "Softer corners with the wavy line.", base.copy(roundness = 0.6f, savings = mono)),
+            variant("flat", "Flat", "A plain progress bar instead of the wave.", base.copy(savings = plain)),
+            variant("square", "Square", "Sharp corners and a plain progress bar.", base.copy(roundness = 0f, savings = plain)),
         )
     }
 

@@ -1,8 +1,8 @@
 package com.captechomar.widgets.ui
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,15 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import kotlin.math.PI
-import kotlin.math.sin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.captechomar.widgets.R
+import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.WidgetKind
 import com.captechomar.widgets.widgets.WidgetVariant
 import com.captechomar.widgets.widgets.WidgetVariants
@@ -96,7 +88,7 @@ internal fun BatteryCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, 
 @Composable
 internal fun SavingsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
     PictureCard(kind, index, polygon, modifier, rowHeight = 181.dp, iconGap = 25.dp, onClick = onClick) {
-        SavingsWidgetPicture(Modifier.width(159.dp).fillMaxHeight())
+        SavingsWidgetPicture(Modifier.fillMaxHeight())
     }
 
 /**
@@ -146,71 +138,30 @@ private fun BatteryWidgetPicture(modifier: Modifier = Modifier) {
     }
 }
 
-/** A picture of the savings widget (name, amount, target and a wavy progress line) in the colours of the colour scheme. */
+/**
+ * A picture of the savings widget, drawn by the widget's own renderer with a sample goal and the mono emoji, so its
+ * text sizes and spacing are exactly the widget's whatever the phone's font size is. The renderer takes its colours
+ * from the wallpaper like the widget does, so the picture is redrawn when they or the light/dark mode change.
+ */
 @Composable
 private fun SavingsWidgetPicture(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val c = MaterialTheme.colorScheme
-    val text = c.onSecondaryContainer
-    val dim = text.copy(alpha = 0.75f)
-    Column(
-        modifier.clip(RoundedCornerShape(28.dp)).background(c.secondaryContainer.copy(alpha = 0.35f))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text("Savings", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = dim)
-                Text("My Goal", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1)
-            }
-            Box(
-                Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.secondaryContainer.copy(alpha = 0.7f)),
-                contentAlignment = Alignment.Center,
-            ) { Text("\uD83D\uDCBB", fontSize = 18.sp) }
-        }
-        Spacer(Modifier.weight(1f))
-        Text(
-            "0% this month", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1,
-            modifier = Modifier.clip(CircleShape).background(c.secondaryContainer.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("\$400", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = text, maxLines = 1, modifier = Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End) {
-                Text("target", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = dim)
-                Text("\$1,000", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1)
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        WavyProgress(0.4f, c.primary, text.copy(alpha = 0.25f), Modifier.fillMaxWidth().height(14.dp))
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("40%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = dim)
-            Text("left \$600", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = dim)
-        }
+    val dark = isSystemInDarkTheme()
+    val w = 480
+    val h = (w / SAVINGS_PICTURE_RATIO).toInt()
+    val bitmap = remember(c.primary, c.secondaryContainer, dark) {
+        val config = WidgetVariants.sampleSavings(SavingsKind.defaultConfig.let { base -> base.copy(savings = base.savings.copy(monoEmoji = true)) })
+        SavingsKind.render(context, config, w, h)
     }
+    Image(
+        bitmap.asImageBitmap(), contentDescription = "Savings widget",
+        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = true), contentScale = ContentScale.FillBounds,
+    )
 }
 
-/** A wavy line up to [progress], then a thin track with a dot at its end. */
-@Composable
-private fun WavyProgress(progress: Float, color: Color, track: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val cy = size.height / 2f
-        val split = w * progress
-        val amp = size.height * 0.22f
-        val wave = size.height * 1.6f
-        val path = Path().apply {
-            moveTo(0f, cy)
-            var x = 0f
-            while (x <= split) {
-                lineTo(x, cy + amp * sin(x / wave * 2f * PI.toFloat()))
-                x += 2f
-            }
-        }
-        drawPath(path, color, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawLine(track, Offset(split + 4.dp.toPx(), cy), Offset(w - 4.dp.toPx(), cy), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawCircle(color, radius = 2.dp.toPx(), center = Offset(w - 3.dp.toPx(), cy))
-    }
-}
+/** Width over height of the savings picture, as in the reference screenshot. */
+private const val SAVINGS_PICTURE_RATIO = 437f / 504f
 
 /** Turns a grey picture into one that runs from [dark] (black) to [light] (white), keeping its transparency. */
 private fun duotone(dark: Color, light: Color): ColorFilter {
@@ -257,8 +208,8 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
 private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant) {
     val context = LocalContext.current
     val w = 960
-    val h = WidgetVariants.previewHeight(kind, variant.config, w)
-    val bitmap: Bitmap = remember(kind, variant.id) { kind.render(context, variant.config, w, h) }
+    val h = WidgetVariants.previewHeight(kind, variant.previewConfig, w)
+    val bitmap: Bitmap = remember(kind, variant.id) { kind.render(context, variant.previewConfig, w, h) }
     Image(
         bitmap.asImageBitmap(), contentDescription = "${variant.title} ${kind.title} widget",
         modifier = Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),
