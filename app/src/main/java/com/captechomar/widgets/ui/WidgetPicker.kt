@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -121,6 +122,20 @@ internal fun BatteryCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, 
         BatteryWidgetPicture()
     }
 
+/** The Weather card: a picture of the weather widget. */
+@Composable
+internal fun WeatherCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, alignToIcon = true, onClick = onClick) {
+        WeatherWidgetPicture(Modifier.size(112.dp))
+    }
+
+/** The Shortcuts card: a picture of the shortcuts widget. */
+@Composable
+internal fun ShortcutsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, alignToIcon = true, onClick = onClick) {
+        ShortcutsWidgetPicture()
+    }
+
 /** The Drawing card: a picture of the drawing widget. */
 @Composable
 internal fun DrawingCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
@@ -178,6 +193,55 @@ private fun BatteryWidgetPicture(modifier: Modifier = Modifier) {
                 "75%", style = MaterialTheme.typography.headlineMedium, color = c.onSecondaryContainer.copy(alpha = 0.8f),
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
             )
+        }
+    }
+}
+
+/** A picture of the weather widget: a scalloped circle with the weather icon of a partly cloudy day on it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WeatherWidgetPicture(modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(MaterialShapes.Cookie12Sided.toShape()).background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.wn_pcloudy1), contentDescription = null, modifier = Modifier.size(62.dp))
+    }
+}
+
+/**
+ * A picture of the shortcuts widget: a tall pill with the flashlight, a soft diamond with a sound wave and a scalloped
+ * circle with the QR code. Like the other pictures its colours come from the app's colour scheme.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShortcutsWidgetPicture(modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    Row(modifier.height(131.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Box(Modifier.width(53.dp).fillMaxHeight().clip(CircleShape).background(c.secondaryContainer), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.sci_lucide_flashlight), null, Modifier.size(30.dp), tint = c.primary)
+        }
+        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.size(55.dp).clip(MaterialShapes.Diamond.toShape()).background(c.tertiary), contentAlignment = Alignment.Center) {
+                WaveformIcon(c.onTertiary, Modifier.size(24.dp))
+            }
+            Box(Modifier.size(55.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(c.primary), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.sci_lucide_qr_code), null, Modifier.size(26.dp), tint = c.onPrimary)
+            }
+        }
+    }
+}
+
+/** A sound wave: five round bars, tallest in the middle. */
+@Composable
+private fun WaveformIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val heights = floatArrayOf(0.35f, 0.7f, 1f, 0.55f, 0.3f)
+        val bar = size.width / 9f // five bars and four gaps as wide as a bar
+        heights.forEachIndexed { i, h ->
+            val x = i * 2 * bar + bar / 2f
+            val half = size.height * h / 2f - bar / 2f
+            drawLine(color, Offset(x, size.height / 2f - half), Offset(x, size.height / 2f + half), strokeWidth = bar, cap = StrokeCap.Round)
         }
     }
 }
@@ -293,7 +357,7 @@ private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant) {
     val w = if (square) 480 else 960
     val h = WidgetVariants.previewHeight(kind, variant.previewConfig, w)
     val appColors = rememberAppColors()
-    val bitmap: Bitmap = remember(kind, variant.id, appColors) { kind.render(context, variant.previewConfig.copy(palette = Palettes.APP), w, h) }
+    val bitmap: Bitmap = remember(kind, variant.id, appColors) { WidgetVariants.renderPreview(context, kind, variant.previewConfig.copy(palette = Palettes.APP), w, h) }
     Image(
         bitmap.asImageBitmap(), contentDescription = "${variant.title} ${kind.title} widget",
         modifier = if (square) Modifier.size(150.dp) else Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),

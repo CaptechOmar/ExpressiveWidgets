@@ -7,7 +7,7 @@
     <string name="widget_music_desc">Album art with play, previous and next controls</string>
     <string name="widget_savings_name">Savings</string>
     <string name="widget_savings_desc">A savings goal with progress, monthly change and estimated time</string>
-    <string name="widget_weather_name">Weather and Clock</string>
+    <string name="widget_weather_name">Weather</string>
     <string name="widget_weather_desc">The time, current weather, humidity and wind for your city</string>
     <string name="widget_shortcuts_name">Shortcuts</string>
     <string name="widget_shortcuts_desc">A row of icons that open apps, shortcuts or screens.</string>

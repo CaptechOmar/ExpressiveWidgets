@@ -5,8 +5,10 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.widget.Toast
 import com.captechomar.widgets.data.SavingsConfig
+import com.captechomar.widgets.data.Weather
 import com.captechomar.widgets.data.WidgetConfig
 import com.captechomar.widgets.data.WidgetPrefs
 import kotlin.math.ceil
@@ -25,6 +27,8 @@ object WidgetVariants {
         BatteryKind -> battery
         SavingsKind -> savings
         DrawingKind -> drawing
+        WeatherKind -> weather
+        ShortcutsKind -> shortcuts
         else -> emptyList()
     }
 
@@ -57,6 +61,39 @@ object WidgetVariants {
         )
     }
 
+    // the weather previews show a sample city and conditions, so they do not read "--°" and "Set a city"
+    private val weather: List<WidgetVariant> = WeatherKind.defaultConfig.let { base ->
+        fun variant(id: String, title: String, text: String, config: WidgetConfig) = WidgetVariant(
+            id, title, text, config,
+            previewConfig = config.copy(weather = config.weather.copy(city = "Your city")),
+        )
+        listOf(
+            variant("round", "Round", "Big round corners, like the picture.", base),
+            variant("rounded", "Rounded", "Softer corners.", base.copy(roundness = 0.6f)),
+            variant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f)),
+            variant("square", "Square", "Sharp corners, like a weather card.", base.copy(roundness = 0f)),
+        )
+    }
+
+    private val shortcuts: List<WidgetVariant> = ShortcutsKind.defaultConfig.let { base ->
+        listOf(
+            WidgetVariant("round", "Round", "Round tiles, like the picture.", base),
+            WidgetVariant("rounded", "Rounded", "Softer tiles.", base.copy(roundness = 0.6f)),
+            WidgetVariant("soft", "Soft square", "Gently rounded tiles.", base.copy(roundness = 0.3f)),
+            WidgetVariant("square", "Square", "Sharp corners, like a row of keys.", base.copy(roundness = 0f)),
+        )
+    }
+
+    /** Sample conditions for pictures of the weather widget (a new widget has none until it is set up). */
+    private fun sampleWeather() = Weather(
+        fetchedAt = System.currentTimeMillis(), tempC = 22.0, code = 2, isDay = true, humidity = 55, windKmh = 12.0, windDir = 270,
+    )
+
+    /** What a widget of [kind] looks like with [config], for the pages that show its shapes. */
+    fun renderPreview(context: Context, kind: WidgetKind, config: WidgetConfig, width: Int, height: Int): Bitmap =
+        if (kind === WeatherKind) WeatherRenderer.render(context, config, width, height, sampleWeather())
+        else kind.render(context, config, width, height)
+
     /** A savings goal with some progress, for pictures of the savings widget (a new widget starts empty). */
     fun sampleSavings(config: WidgetConfig): WidgetConfig = config.copy(
         savings = config.savings.copy(
@@ -85,6 +122,7 @@ object WidgetVariants {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
             SavingsKind -> ceil(width * 110f / 250f).toInt()
             DrawingKind -> width
+            WeatherKind -> ceil(width * 110f / 250f).toInt()
             else -> ceil(width * 56f / 250f).toInt()
         }
 
