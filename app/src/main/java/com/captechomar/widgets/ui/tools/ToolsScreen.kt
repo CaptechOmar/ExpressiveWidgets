@@ -428,11 +428,11 @@ private val MrsSheppards = FontFamily(Font(R.font.mrs_sheppards))
 @Composable
 private fun ToolsGreeting(oneLine: Boolean, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(start = 6.dp, bottom = 4.dp),
+        modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Image(painterResource(R.drawable.tools_robot), contentDescription = null, modifier = Modifier.size(76.dp))
+        Image(painterResource(R.drawable.tools_robot), contentDescription = null, modifier = Modifier.size(110.dp))
         Text(
             if (oneLine) "Hello, What are you up to today?" else "Hello,\nWhat are you\nup to today?",
             fontFamily = MrsSheppards, fontSize = 30.sp, lineHeight = 34.sp, color = MaterialTheme.colorScheme.onSurface,
