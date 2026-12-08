@@ -70,6 +70,10 @@ object Palettes {
         appColors = colors
     }
 
+    /** True when [id] ends up as the system's Material You colours (the app's own palette does so too, from Android 12). */
+    fun isMaterialYou(context: Context, id: String): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (id == "dynamic" || (id == APP && appColors == null))
+
     fun resolve(context: Context, id: String): WidgetColors {
         if (id == APP) return appColors ?: resolve(context, "dynamic")
         val dark = isDark(context)

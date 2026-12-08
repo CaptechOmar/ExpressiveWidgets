@@ -49,7 +49,9 @@ object BatteryRenderer {
     ): Bitmap {
         val bmp = Bitmap.createBitmap(max(w, 1), max(h, 1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val col = Palettes.resolve(context, cfg.palette)
+        val base = Palettes.resolve(context, cfg.palette)
+        // outside Material You the bars take the colour of the savings emoji tile and the shortcuts pill, and its icon colour
+        val col = if (Palettes.isMaterialYou(context, cfg.palette)) base else base.copy(bar = base.accent, onBar = base.onAccent)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         val k = 0.2f + 0.8f * cfg.roundness.coerceIn(0f, 1f)
@@ -314,17 +316,16 @@ object BatteryRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = col.strap
         CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
-        // under the ring the strap is grown a hair, so no gap can show between them; outside the ring it is left as it is
-        canvas.save()
-        val ringArea = Path()
-        CardShapes.WATCH_RING.forEach { ringArea.addPath(outlinePath(it, g, right = true)) }
-        canvas.clipPath(ringArea)
-        paint.style = Paint.Style.FILL_AND_STROKE
-        paint.strokeWidth = 0.012f * g.u
-        paint.strokeJoin = Paint.Join.ROUND
-        CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
-        paint.style = Paint.Style.FILL
-        canvas.restore()
+        // a straight piece behind the ring joins the two halves along their own flared edges: no gap, no tips
+        val bridge = Path()
+        val pts = CardShapes.WATCH_STRAP_BRIDGE
+        for (i in 0 until pts.size / 2) {
+            val x = g.xr(pts[2 * i])
+            val y = g.y(pts[2 * i + 1])
+            if (i == 0) bridge.moveTo(x, y) else bridge.lineTo(x, y)
+        }
+        bridge.close()
+        canvas.drawPath(bridge, paint)
         paint.color = col.ring
         CardShapes.WATCH_RING.forEach { drawOutline(canvas, paint, it, g, right = true) }
         paint.color = col.face
