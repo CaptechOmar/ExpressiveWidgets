@@ -109,7 +109,8 @@ object Palettes {
             textVar = s.onSurfaceVariant.toArgb(),
             city = s.tertiaryContainer.toArgb(),
             strap = s.tertiary.toArgb(),
-            ring = if (darkCard) s.secondaryContainer.toArgb() else s.outlineVariant.toArgb(),
+            // the ring has the colour of the earbuds; the Material You palette keeps its own darker ring
+            ring = s.primary.toArgb(),
             face = if (darkCard) s.surfaceContainerLowest.toArgb() else s.onSurface.toArgb(),
             timeText = if (darkCard) s.onTertiaryContainer.toArgb() else s.tertiaryContainer.toArgb(),
             soft = if (darkCard) s.secondary.toArgb() else s.onSurfaceVariant.toArgb(),

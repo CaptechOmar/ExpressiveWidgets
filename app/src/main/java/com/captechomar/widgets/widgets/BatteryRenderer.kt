@@ -310,7 +310,7 @@ object BatteryRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = col.strap
         CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
-        paint.color = col.bud
+        paint.color = col.ring
         CardShapes.WATCH_RING.forEach { drawOutline(canvas, paint, it, g, right = true) }
         paint.color = col.face
         CardShapes.WATCH_FACE.forEach { drawOutline(canvas, paint, it, g, right = true) }
