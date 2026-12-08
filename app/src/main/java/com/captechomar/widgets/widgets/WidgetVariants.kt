@@ -18,6 +18,8 @@ class WidgetVariant(
     val id: String, val title: String, val description: String, val config: WidgetConfig,
     /** What the picker page draws for this shape, when it should show more than a new widget would (a sample goal). */
     val previewConfig: WidgetConfig = config,
+    /** The widget this shape is added as, when it is not the kind whose page it is on (the watch and earbuds cards). */
+    val kind: WidgetKind? = null,
 )
 
 /** The shapes each widget comes in. A widget with shapes gets a picker page behind its card on the Widgets tab. */
@@ -25,6 +27,8 @@ object WidgetVariants {
     fun of(kind: WidgetKind): List<WidgetVariant> = when (kind) {
         MusicKind -> music
         BatteryKind -> battery
+        BatteryWatchKind -> battery.filter { it.kind === BatteryWatchKind }
+        BatteryBudsKind -> battery.filter { it.kind === BatteryBudsKind }
         SavingsKind -> savings
         DrawingKind -> drawing
         WeatherKind -> weather
@@ -45,10 +49,9 @@ object WidgetVariants {
 
     private val battery: List<WidgetVariant> = BatteryKind.defaultConfig.let { base ->
         listOf(
-            WidgetVariant("pill", "Pill", "Fully round bars, one for each battery.", base.copy(roundness = 1f)),
-            WidgetVariant("rounded", "Rounded", "Bars with soft corners.", base.copy(roundness = 0.6f)),
-            WidgetVariant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f)),
-            WidgetVariant("square", "Square", "Sharp corners, like a strip of tiles.", base.copy(roundness = 0f)),
+            WidgetVariant("batteries", "Batteries", "Your phone and your devices, one bar for each.", base.copy(roundness = 0.6f)),
+            WidgetVariant("watch", "Watch", "A watch with its name and charge.", base, kind = BatteryWatchKind),
+            WidgetVariant("buds", "Buds", "Earbuds with their name and charge.", base, kind = BatteryBudsKind),
         )
     }
 
@@ -90,9 +93,14 @@ object WidgetVariants {
     )
 
     /** What a widget of [kind] looks like with [config], for the pages that show its shapes. */
-    fun renderPreview(context: Context, kind: WidgetKind, config: WidgetConfig, width: Int, height: Int): Bitmap =
-        if (kind === WeatherKind) WeatherRenderer.render(context, config, width, height, sampleWeather())
-        else kind.render(context, config, width, height)
+    fun renderPreview(context: Context, kind: WidgetKind, config: WidgetConfig, width: Int, height: Int): Bitmap = when (kind) {
+        WeatherKind -> WeatherRenderer.render(context, config, width, height, sampleWeather())
+        // the pictures show a phone, a watch and earbuds, whatever is connected right now
+        BatteryKind -> BatteryRenderer.render(context, config, width, height, others = BatteryRenderer.SAMPLE_OTHERS)
+        BatteryWatchKind -> BatteryRenderer.renderWatch(context, config, width, height, BatteryRenderer.Single("Your watch name", 75))
+        BatteryBudsKind -> BatteryRenderer.renderBuds(context, config, width, height, BatteryRenderer.Single("Your Buds Name", 75))
+        else -> kind.render(context, config, width, height)
+    }
 
     /** A savings goal with some progress, for pictures of the savings widget (a new widget starts empty). */
     fun sampleSavings(config: WidgetConfig): WidgetConfig = config.copy(
@@ -121,7 +129,7 @@ object WidgetVariants {
         when (kind) {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
             SavingsKind -> ceil(width * 110f / 250f).toInt()
-            DrawingKind -> width
+            DrawingKind, BatteryWatchKind, BatteryBudsKind -> width
             WeatherKind -> ceil(width * 110f / 250f).toInt()
             else -> ceil(width * 56f / 250f).toInt()
         }
@@ -139,10 +147,10 @@ object WidgetVariants {
         // the system adds the new widget's id to this intent, so it has to be mutable (and explicit)
         val callback = PendingIntent.getBroadcast(
             context, 5000 + WidgetKinds.all.indexOf(kind) * 10 + of(kind).indexOf(variant),
-            Intent(context, kind.providerClass).setAction(ACTION_VARIANT_ADDED).putExtra(EXTRA_VARIANT, variant.id),
+            Intent(context, (variant.kind ?: kind).providerClass).setAction(ACTION_VARIANT_ADDED).putExtra(EXTRA_VARIANT, variant.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
-        awm.requestPinAppWidget(ComponentName(context, kind.providerClass), null, callback)
+        awm.requestPinAppWidget(ComponentName(context, (variant.kind ?: kind).providerClass), null, callback)
     }
 
     /** The launcher placed a widget asked for with [requestAdd]: give it the settings of the shape that was picked. */

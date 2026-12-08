@@ -37,6 +37,10 @@ abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvi
 
 class BatteryWidgetProvider : BaseWidgetProvider(BatteryKind)
 
+class BatteryWatchWidgetProvider : BaseWidgetProvider(BatteryWatchKind)
+
+class BatteryBudsWidgetProvider : BaseWidgetProvider(BatteryBudsKind)
+
 class MusicWidgetProvider : BaseWidgetProvider(MusicKind)
 
 class SavingsWidgetProvider : BaseWidgetProvider(SavingsKind)

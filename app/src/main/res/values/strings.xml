@@ -3,6 +3,10 @@
     <string name="app_name">Warsha</string>
     <string name="widget_batteries_name">Batteries</string>
     <string name="widget_batteries_desc">Phone battery, plus Bluetooth earphones or a Gadgetbridge device</string>
+    <string name="widget_battery_watch_name">Watch battery</string>
+    <string name="widget_battery_watch_desc">A watch with its name and charge</string>
+    <string name="widget_battery_buds_name">Buds battery</string>
+    <string name="widget_battery_buds_desc">Earbuds with their name and charge</string>
     <string name="widget_music_name">Music</string>
     <string name="widget_music_desc">Album art with play, previous and next controls</string>
     <string name="widget_savings_name">Savings</string>

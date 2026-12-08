@@ -57,6 +57,8 @@ import com.captechomar.widgets.widgets.DrawingKind
 import com.captechomar.widgets.widgets.Palettes
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.WidgetKind
+import com.captechomar.widgets.widgets.BatteryBudsKind
+import com.captechomar.widgets.widgets.BatteryWatchKind
 import com.captechomar.widgets.widgets.WidgetVariant
 import com.captechomar.widgets.widgets.WidgetVariants
 
@@ -371,12 +373,13 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
 @Composable
 private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant) {
     val context = LocalContext.current
-    // the drawing widget is a square: shown at its own size, not stretched over the whole card
-    val square = kind === DrawingKind
+    // the drawing, watch and earbuds widgets are squares: shown at their own size, not stretched over the whole card
+    val shown = variant.kind ?: kind
+    val square = shown === DrawingKind || shown === BatteryWatchKind || shown === BatteryBudsKind
     val w = if (square) 480 else 960
-    val h = WidgetVariants.previewHeight(kind, variant.previewConfig, w)
+    val h = WidgetVariants.previewHeight(shown, variant.previewConfig, w)
     val appColors = rememberAppColors()
-    val bitmap: Bitmap = remember(kind, variant.id, appColors) { WidgetVariants.renderPreview(context, kind, variant.previewConfig.copy(palette = Palettes.APP), w, h) }
+    val bitmap: Bitmap = remember(kind, variant.id, appColors) { WidgetVariants.renderPreview(context, shown, variant.previewConfig.copy(palette = Palettes.APP), w, h) }
     Image(
         bitmap.asImageBitmap(), contentDescription = "${variant.title} ${kind.title} widget",
         modifier = if (square) Modifier.size(150.dp) else Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),

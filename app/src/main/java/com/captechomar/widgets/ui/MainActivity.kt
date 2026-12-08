@@ -434,7 +434,7 @@ private fun WidgetList(refresh: Int, firstSlot: Int) {
     val context = LocalContext.current
     val awm = AppWidgetManager.getInstance(context)
     val placed = if (refresh >= 0) {
-        WidgetKinds.all.flatMap { kind ->
+        (WidgetKinds.all + WidgetKinds.extra).flatMap { kind ->
             awm.getAppWidgetIds(ComponentName(context, kind.providerClass)).mapIndexed { i, id -> Triple(kind, i + 1, id) }
         }
     } else emptyList()

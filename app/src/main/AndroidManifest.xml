@@ -61,6 +61,30 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.BatteryWatchWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_battery_watch_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/battery_watch_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.BatteryBudsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_battery_buds_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/battery_buds_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widgets.MusicWidgetProvider"
             android:exported="true"
             android:label="@string/widget_music_name">

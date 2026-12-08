@@ -97,6 +97,32 @@ object BatteryKind : WidgetKind {
     }
 }
 
+/** Shared by the watch and earbuds widgets: they are shapes of the battery widget that come as their own widget (a square). */
+abstract class BatteryCardKind(
+    override val providerClass: Class<*>, override val title: String, override val description: String,
+) : WidgetKind {
+    override val iconRes = R.drawable.kind_battery
+    override val layoutRes = R.layout.widget_image
+    override val usesEarphones = true
+
+    override fun bindClicks(
+        context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float,
+    ) {
+        listOf(R.id.block0, R.id.block1, R.id.block2, R.id.block3, R.id.block4).forEach { views.setViewVisibility(it, View.GONE) }
+        views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, widgetId))
+    }
+}
+
+object BatteryWatchKind : BatteryCardKind(BatteryWatchWidgetProvider::class.java, "Watch battery", "A watch with its name and charge.") {
+    override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap =
+        BatteryRenderer.renderWatch(context, cfg, widthPx, heightPx)
+}
+
+object BatteryBudsKind : BatteryCardKind(BatteryBudsWidgetProvider::class.java, "Buds battery", "Earbuds with their name and charge.") {
+    override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap =
+        BatteryRenderer.renderBuds(context, cfg, widthPx, heightPx)
+}
+
 object MusicKind : WidgetKind {
     override val providerClass: Class<*> = MusicWidgetProvider::class.java
     override val iconRes = R.drawable.kind_music
@@ -152,7 +178,10 @@ object MusicKind : WidgetKind {
 object WidgetKinds {
     val all: List<WidgetKind> = listOf(BatteryKind, MusicKind, SavingsKind, WeatherKind, DrawingKind, ShortcutsKind)
 
-    fun byProvider(className: String?): WidgetKind? = all.firstOrNull { it.providerClass.name == className }
+    /** Widgets that are offered on another widget's picker page instead of having a card of their own. */
+    val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind)
+
+    fun byProvider(className: String?): WidgetKind? = (all + extra).firstOrNull { it.providerClass.name == className }
 }
 
 object SavingsKind : WidgetKind {

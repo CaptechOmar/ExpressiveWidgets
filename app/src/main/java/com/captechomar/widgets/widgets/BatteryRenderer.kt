@@ -3,6 +3,14 @@ package com.captechomar.widgets.widgets
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.CornerPathEffect
+import android.graphics.Path
+import android.os.Build
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import androidx.core.graphics.ColorUtils
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -152,5 +160,149 @@ object BatteryRenderer {
         d.setTint(color)
         d.setBounds(left.toInt(), (centerY - size / 2f).toInt(), (left + size).toInt(), (centerY + size / 2f).toInt())
         d.draw(canvas)
+    }
+
+    // ---- the watch and earbuds cards: one device, with its name and charge ----
+
+    /** What a watch or earbuds card shows: a name and a charge level. */
+    class Single(val name: String, val percent: Int)
+
+    /** The device a card of [kinds] shows: the first chosen device of that kind, else the first device, else the phone. */
+    fun single(context: Context, cfg: WidgetConfig, kinds: Set<DeviceKind>): Single {
+        val devices = BatteryReader.devices(context, cfg.deviceAddresses, cfg.manualDevices)
+        val d = devices.firstOrNull { it.kind in kinds } ?: devices.firstOrNull()
+        if (d != null) return Single(d.name, d.percent)
+        return Single(Build.MODEL ?: "Phone", BatteryReader.phone(context).percent)
+    }
+
+    val WATCH_KINDS = setOf(DeviceKind.WATCH)
+    val BUDS_KINDS = setOf(DeviceKind.EARBUDS, DeviceKind.HEADPHONES, DeviceKind.EARBUD_LEFT, DeviceKind.EARBUD_RIGHT, DeviceKind.EARBUD_CASE)
+
+    /** Sample devices for the pictures on the picker page: a watch and earbuds next to the phone. */
+    val SAMPLE_OTHERS = listOf(
+        BtBattery("Watch", "sample-watch", 64, false, DeviceKind.WATCH),
+        BtBattery("Earbuds", "sample-buds", 90, true, DeviceKind.EARBUDS),
+    )
+
+    private fun cardRadius(s: Float, roundness: Float) = s * (0.04f + 0.14f * roundness.coerceIn(0f, 1f))
+
+    private fun drawName(canvas: Canvas, text: String, x: Float, y: Float, width: Float, size: Float, color: Int) {
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            textSize = size
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, tp, width.toInt().coerceAtLeast(1))
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(3).setEllipsize(android.text.TextUtils.TruncateAt.END)
+            .setLineSpacing(0f, 1.05f).build()
+        canvas.save()
+        canvas.translate(x, y)
+        layout.draw(canvas)
+        canvas.restore()
+    }
+
+    private fun drawPercent(canvas: Canvas, percent: Int, x: Float, baseline: Float, size: Float, color: Int, right: Boolean) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            textSize = size
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textAlign = if (right) Paint.Align.RIGHT else Paint.Align.LEFT
+        }
+        canvas.drawText(if (percent >= 0) "$percent%" else "--", x, baseline, p)
+    }
+
+    /** A card with a watch on the right, the device name top left and the charge bottom left. */
+    fun renderWatch(context: Context, cfg: WidgetConfig, w: Int, h: Int, device: Single = single(context, cfg, WATCH_KINDS)): Bitmap {
+        val bmp = Bitmap.createBitmap(max(w, 1), max(h, 1), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val col = Palettes.resolve(context, cfg.palette)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val s = min(w, h).toFloat()
+        val r = cardRadius(s, cfg.roundness)
+        paint.color = col.container
+        canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, paint)
+
+        val darkCard = ColorUtils.calculateLuminance(col.container) < 0.5
+        val face = if (darkCard) ColorUtils.blendARGB(col.container, Color.BLACK, 0.4f) else col.content
+        val faceText = if (darkCard) col.bar else col.container
+
+        val cx = w - s * 0.34f
+        val cy = h / 2f
+        // strap: narrow at the ends, wider at the case
+        val strap = Path().apply {
+            moveTo(cx - 0.115f * s, cy - 0.41f * s); lineTo(cx + 0.115f * s, cy - 0.41f * s)
+            lineTo(cx + 0.15f * s, cy - 0.18f * s); lineTo(cx + 0.15f * s, cy + 0.18f * s)
+            lineTo(cx + 0.115f * s, cy + 0.41f * s); lineTo(cx - 0.115f * s, cy + 0.41f * s)
+            lineTo(cx - 0.15f * s, cy + 0.18f * s); lineTo(cx - 0.15f * s, cy - 0.18f * s); close()
+        }
+        paint.color = col.bar
+        paint.pathEffect = CornerPathEffect(0.05f * s)
+        canvas.drawPath(strap, paint)
+        paint.pathEffect = null
+        // crown
+        paint.color = col.track
+        canvas.drawRoundRect(RectF(cx + 0.17f * s, cy - 0.07f * s, cx + 0.235f * s, cy + 0.07f * s), 0.02f * s, 0.02f * s, paint)
+        // case ring and face
+        canvas.drawCircle(cx, cy, 0.2f * s, paint)
+        paint.color = face
+        canvas.drawCircle(cx, cy, 0.165f * s, paint)
+        // time
+        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = faceText
+            textSize = 0.125f * s
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC)
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText("12", cx, cy - 0.0135f * s, tp)
+        canvas.drawText("30", cx, cy + 0.0965f * s, tp)
+
+        val pad = s * 0.09f
+        drawName(canvas, device.name, pad, pad, (cx - 0.2f * s) - pad * 1.4f, s * 0.075f, col.content)
+        drawPercent(canvas, device.percent, pad, h - pad, s * 0.19f, col.bar, right = false)
+        return bmp
+    }
+
+    /** A card with two earbuds, the device name top left and the charge bottom right. */
+    fun renderBuds(context: Context, cfg: WidgetConfig, w: Int, h: Int, device: Single = single(context, cfg, BUDS_KINDS)): Bitmap {
+        val bmp = Bitmap.createBitmap(max(w, 1), max(h, 1), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val col = Palettes.resolve(context, cfg.palette)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val s = min(w, h).toFloat()
+        val r = cardRadius(s, cfg.roundness)
+        paint.color = col.container
+        canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, paint)
+
+        val darkCard = ColorUtils.calculateLuminance(col.container) < 0.5
+        val slit = if (darkCard) ColorUtils.blendARGB(col.container, Color.BLACK, 0.4f) else col.content
+
+        // a soft blob behind each bud, nudged off to one side
+        fun blob(cx: Float, cy: Float, rx: Float, ry: Float, angle: Float) {
+            paint.color = col.track
+            canvas.save()
+            canvas.rotate(angle, cx, cy)
+            canvas.drawOval(RectF(cx - rx, cy - ry, cx + rx, cy + ry), paint)
+            canvas.drawCircle(cx + rx * 0.45f, cy - ry * 0.55f, ry * 0.8f, paint)
+            canvas.restore()
+        }
+        fun bud(cx: Float, top: Float, bottom: Float, width: Float) {
+            paint.color = col.bar
+            canvas.drawRoundRect(RectF(cx - width / 2, top, cx + width / 2, bottom), width / 2, width / 2, paint)
+            val len = bottom - top
+            val sw = width * 0.13f
+            paint.color = slit
+            canvas.drawRoundRect(RectF(cx - sw / 2, top + len * 0.2f, cx + sw / 2, top + len * 0.72f), sw / 2, sw / 2, paint)
+            canvas.drawCircle(cx, top + len * 0.86f, sw * 0.6f, paint)
+        }
+        val bw = s * 0.15f
+        blob(w * 0.725f, h * 0.45f, s * 0.115f, s * 0.085f, 25f)
+        bud(w * 0.79f, h * 0.04f, h * 0.49f, bw)
+        blob(w * 0.225f, h * 0.60f, s * 0.115f, s * 0.085f, -25f)
+        bud(w * 0.23f, h * 0.56f, h * 0.96f, bw)
+
+        val pad = s * 0.12f
+        drawName(canvas, device.name, pad, pad * 0.85f, w * 0.4f, s * 0.075f, col.content)
+        drawPercent(canvas, device.percent, w - s * 0.09f, h - s * 0.09f, s * 0.17f, col.bar, right = true)
+        return bmp
     }
 }

@@ -22,6 +22,8 @@ object WidgetUpdater {
         for (id in awm.getAppWidgetIds(ComponentName(app, kind.providerClass))) {
             update(app, awm, kind, id)
         }
+        // the watch and earbuds widgets show battery levels too
+        if (kind === BatteryKind) WidgetKinds.extra.forEach { updateKind(app, it) }
     }
 
     fun update(context: Context, kind: WidgetKind, widgetId: Int) {

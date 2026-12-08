@@ -23,7 +23,7 @@ object WidgetPreviews {
         if (prefs.getBoolean(CLEARED, false)) return
         try {
             val awm = AppWidgetManager.getInstance(app)
-            for (kind in WidgetKinds.all) {
+            for (kind in WidgetKinds.all + WidgetKinds.extra) {
                 awm.removeWidgetPreview(ComponentName(app, kind.providerClass), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
             }
             prefs.edit().putBoolean(CLEARED, true).apply()
