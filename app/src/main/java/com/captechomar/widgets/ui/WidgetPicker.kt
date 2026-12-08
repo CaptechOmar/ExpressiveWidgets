@@ -50,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import com.captechomar.widgets.R
 import com.captechomar.widgets.widgets.DrawingKind
@@ -173,10 +174,10 @@ private fun MusicWidgetPicture(modifier: Modifier = Modifier) {
             }
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            Box(Modifier.weight(1f).aspectRatio(1f).clip(cookie).background(c.tertiary), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).aspectRatio(1f).background(c.tertiary, cookie), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_skip_previous), null, Modifier.size(28.dp), tint = c.onTertiary)
             }
-            Box(Modifier.weight(1f).aspectRatio(1f).clip(cookie).background(c.tertiary), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).aspectRatio(1f).background(c.tertiary, cookie), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_skip_next), null, Modifier.size(28.dp), tint = c.onTertiary)
             }
         }
@@ -202,7 +203,7 @@ private fun BatteryWidgetPicture(modifier: Modifier = Modifier) {
 @Composable
 private fun WeatherWidgetPicture(modifier: Modifier = Modifier) {
     Box(
-        modifier.clip(MaterialShapes.Cookie12Sided.toShape()).background(MaterialTheme.colorScheme.secondaryContainer),
+        modifier.background(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie12Sided.toShape()),
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(R.drawable.wn_pcloudy1), contentDescription = null, modifier = Modifier.size(62.dp))
@@ -210,22 +211,34 @@ private fun WeatherWidgetPicture(modifier: Modifier = Modifier) {
 }
 
 /**
- * A picture of the shortcuts widget: a tall pill with the flashlight, a soft diamond with a sound wave and a scalloped
- * circle with the QR code. Like the other pictures its colours come from the app's colour scheme.
+ * A square turned on its corner with big round corners, like the shape behind the waveform in the reference picture
+ * (the built-in diamond is taller than wide and would be squeezed).
+ */
+private val RoundedDiamond: RoundedPolygon by lazy {
+    RoundedPolygon(floatArrayOf(0f, -1f, 1f, 0f, 0f, 1f, -1f, 0f), CornerRounding(0.42f), centerX = 0f, centerY = 0f)
+}
+
+/**
+ * A picture of the shortcuts widget, in the proportions of the reference picture: a square with a full-height pill
+ * on the left and a soft diamond with a sound wave over a scalloped circle with the QR code on the right, the three
+ * shapes the same width and the gaps between them equal. Like the other pictures its colours come from the app's
+ * colour scheme. The shapes are filled, not clipped to, so their edges stay smooth on every device.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShortcutsWidgetPicture(modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    Row(modifier.height(131.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Box(Modifier.width(53.dp).fillMaxHeight().clip(CircleShape).background(c.secondaryContainer), contentAlignment = Alignment.Center) {
+    val diamond = RoundedDiamond.toShape()
+    val cookie = MaterialShapes.Cookie9Sided.toShape()
+    Row(modifier.size(131.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).fillMaxHeight().background(c.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.sci_lucide_flashlight), null, Modifier.size(30.dp), tint = c.primary)
         }
-        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(Modifier.size(55.dp).clip(MaterialShapes.Diamond.toShape()).background(c.tertiary), contentAlignment = Alignment.Center) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.fillMaxWidth().weight(1f).background(c.tertiary, diamond), contentAlignment = Alignment.Center) {
                 WaveformIcon(c.onTertiary, Modifier.size(24.dp))
             }
-            Box(Modifier.size(55.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(c.primary), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().weight(1f).background(c.primary, cookie), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.sci_lucide_qr_code), null, Modifier.size(26.dp), tint = c.onPrimary)
             }
         }
