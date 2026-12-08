@@ -105,44 +105,17 @@ abstract class BatteryCardKind(
     override val layoutRes = R.layout.widget_battery_card
     override val usesEarphones = true
 
-    /** Whether the widget shows the time (the watch): a live clock is put over the face. */
-    open val showsTime = false
-
     override fun bindClicks(
         context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float,
     ) {
         views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, widgetId))
-        // a resize applies this update to the widget already on screen, so what was added before must go first
-        views.removeAllViews(R.id.overlay)
-        if (!showsTime) return
-        val g = BatteryRenderer.Geo(widthDp, heightDp, cfg.fit == com.captechomar.widgets.data.FIT_UNIFORM)
-        val size = BatteryRenderer.WatchTime.textSize(context, g.u)
-        val toBaseline = BatteryRenderer.WatchTime.boxCentreToBaseline(context, size)
-        val color = Palettes.resolve(context, cfg.palette).timeText
-        val placer = WidgetPlacer(context, widthDp, heightDp)
-        val cx = g.xr(BatteryRenderer.WatchTime.FACE_X)
-        fun line(layout: Int, baselineAt: Float) {
-            val v = RemoteViews(context.packageName, layout)
-            v.setTextViewTextSize(R.id.card_time, TypedValue.COMPLEX_UNIT_DIP, size)
-            v.setTextColor(R.id.card_time, color)
-            val cy = g.y(baselineAt) - toBaseline
-            val half = size * 0.75f
-            placer.place(views, R.id.overlay, RectF(cx - 0.3f * g.u, cy - half, cx + 0.3f * g.u, cy + half), v)
-        }
-        line(R.layout.widget_card_hour, BatteryRenderer.WatchTime.BASELINE_1)
-        line(R.layout.widget_card_minute, BatteryRenderer.WatchTime.BASELINE_2)
     }
 }
 
 object BatteryWatchKind : BatteryCardKind(BatteryWatchWidgetProvider::class.java, "Watch battery", "A watch with its name and charge.") {
-    override val showsTime = true
-
+    /** The time is drawn into the picture (a widget can't use the app's font for a live clock); WatchClock redraws it every minute. */
     override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap =
         BatteryRenderer.renderWatch(context, cfg, widthPx, heightPx)
-
-    /** The live clock sits over the face, so the picture has none. */
-    override fun renderWidget(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap =
-        BatteryRenderer.renderWatch(context, cfg, widthPx, heightPx, drawTime = false)
 }
 
 object BatteryBudsKind : BatteryCardKind(BatteryBudsWidgetProvider::class.java, "Buds battery", "Earbuds with their name and charge.") {

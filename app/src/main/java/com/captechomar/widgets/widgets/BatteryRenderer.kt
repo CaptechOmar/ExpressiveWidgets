@@ -231,6 +231,12 @@ object BatteryRenderer {
 
     private fun mix(a: Int, b: Int, t: Float) = ColorUtils.blendARGB(a, b, t)
 
+    /** The first of [options] that reads well on [bg]; if none does, the best of them or plain black or white. */
+    private fun readable(bg: Int, vararg options: Int): Int {
+        options.firstOrNull { ColorUtils.calculateContrast(it or 0xFF000000.toInt(), bg) >= 4.5 }?.let { return it }
+        return (options.toList() + Color.WHITE + Color.BLACK).maxByOrNull { ColorUtils.calculateContrast(it or 0xFF000000.toInt(), bg) }!!
+    }
+
     /** Lays the name out in lines of at most [width], breaking between words only (a word longer than that stays whole). */
     private fun nameLines(text: String, paint: Paint, width: Float, maxLines: Int): List<String> {
         val lines = ArrayList<String>()
@@ -304,7 +310,7 @@ object BatteryRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = col.strap
         CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
-        paint.color = col.ring
+        paint.color = col.bud
         CardShapes.WATCH_RING.forEach { drawOutline(canvas, paint, it, g, right = true) }
         paint.color = col.face
         CardShapes.WATCH_FACE.forEach { drawOutline(canvas, paint, it, g, right = true) }
@@ -312,7 +318,7 @@ object BatteryRenderer {
         if (drawTime) {
             val size = WatchTime.textSize(context, g.u)
             val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = col.timeText
+                color = readable(col.face, col.timeText, col.content, col.bud, col.strap)
                 typeface = WatchTime.font(context)
                 textAlign = Paint.Align.CENTER
                 textSize = size
@@ -325,9 +331,9 @@ object BatteryRenderer {
             canvas.drawText("%02d".format(now.get(java.util.Calendar.MINUTE)), x, g.y(WatchTime.BASELINE_2), tp)
         }
 
-        val nameColor = if (ColorUtils.calculateLuminance(col.container) < 0.5) col.timeText else col.content
+        val nameColor = readable(col.container, col.timeText, col.content, col.soft, col.bud)
         drawName(canvas, device.name, g.xl(0.109f), g.y(0.1527f), 0.22f * g.u, 0.076f * g.u, 0.1021f * g.u, nameColor, 3)
-        drawPercent(canvas, device.percent, g.xl(0.088f), g.y(0.91f), 0.166f * g.u, col.soft, right = false)
+        drawPercent(canvas, device.percent, g.xl(0.088f), g.y(0.91f), 0.166f * g.u, readable(col.container, col.soft, col.content, col.bud), right = false)
         return bmp
     }
 
@@ -351,7 +357,7 @@ object BatteryRenderer {
         side(CardShapes.BUDS_BLOB_RIGHT, CardShapes.BUDS_BUD_RIGHT, CardShapes.BUDS_SLIT_RIGHT, right = true)
         side(CardShapes.BUDS_BLOB_LEFT, CardShapes.BUDS_BUD_LEFT, CardShapes.BUDS_SLIT_LEFT, right = false)
 
-        drawName(canvas, device.name, g.xl(0.124f), g.y(0.1849f), 0.42f * g.u, 0.0852f * g.u, 0.1174f * g.u, col.soft, 3)
+        drawName(canvas, device.name, g.xl(0.124f), g.y(0.1849f), 0.42f * g.u, 0.0852f * g.u, 0.1174f * g.u, readable(col.container, col.soft, col.content, col.bud), 3)
         drawPercent(canvas, device.percent, g.xr(0.90f), g.y(0.8955f), 0.166f * g.u, mix(col.container, col.bud, 0.8f), right = true)
         return bmp
     }

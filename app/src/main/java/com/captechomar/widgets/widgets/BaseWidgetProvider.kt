@@ -37,7 +37,21 @@ abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvi
 
 class BatteryWidgetProvider : BaseWidgetProvider(BatteryKind)
 
-class BatteryWatchWidgetProvider : BaseWidgetProvider(BatteryWatchKind)
+class BatteryWatchWidgetProvider : BaseWidgetProvider(BatteryWatchKind) {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WatchClock.schedule(context)
+    }
+
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == WatchClock.ACTION_TICK) WatchClock.onTick(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        WatchClock.cancel(context)
+    }
+}
 
 class BatteryBudsWidgetProvider : BaseWidgetProvider(BatteryBudsKind)
 
