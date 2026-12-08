@@ -274,17 +274,21 @@ object BatteryRenderer {
         canvas.drawText(if (percent >= 0) "$percent%" else "--", x, baseline, p)
     }
 
-    /** Draws a traced outline as one smooth curve through its points. */
-    private fun drawOutline(canvas: Canvas, paint: Paint, points: FloatArray, g: Geo, right: Boolean) {
+    /** A traced outline as one smooth curve through its points. */
+    private fun outlinePath(points: FloatArray, g: Geo, right: Boolean): Path {
         val n = points.size / 2
-        if (n < 3) return
+        val path = Path()
+        if (n < 3) return path
         fun px(i: Int) = (if (right) g.xr(points[2 * (i % n)]) else g.xl(points[2 * (i % n)]))
         fun py(i: Int) = g.y(points[2 * (i % n) + 1])
-        val path = Path()
         path.moveTo((px(n - 1) + px(0)) / 2f, (py(n - 1) + py(0)) / 2f)
         for (i in 0 until n) path.quadTo(px(i), py(i), (px(i) + px(i + 1)) / 2f, (py(i) + py(i + 1)) / 2f)
         path.close()
-        canvas.drawPath(path, paint)
+        return path
+    }
+
+    private fun drawOutline(canvas: Canvas, paint: Paint, points: FloatArray, g: Geo, right: Boolean) {
+        canvas.drawPath(outlinePath(points, g, right), paint)
     }
 
     private fun newCard(context: Context, cfg: WidgetConfig, w: Int, h: Int): Triple<Bitmap, Canvas, Pair<Geo, WidgetColors>> {
@@ -308,13 +312,19 @@ object BatteryRenderer {
         val (bmp, canvas, gc) = newCard(context, cfg, w, h)
         val (g, col) = gc
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        // the strap is grown a hair so it runs under the ring with no gap showing between them
         paint.color = col.strap
+        CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
+        // under the ring the strap is grown a hair, so no gap can show between them; outside the ring it is left as it is
+        canvas.save()
+        val ringArea = Path()
+        CardShapes.WATCH_RING.forEach { ringArea.addPath(outlinePath(it, g, right = true)) }
+        canvas.clipPath(ringArea)
         paint.style = Paint.Style.FILL_AND_STROKE
         paint.strokeWidth = 0.012f * g.u
         paint.strokeJoin = Paint.Join.ROUND
         CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
         paint.style = Paint.Style.FILL
+        canvas.restore()
         paint.color = col.ring
         CardShapes.WATCH_RING.forEach { drawOutline(canvas, paint, it, g, right = true) }
         paint.color = col.face
