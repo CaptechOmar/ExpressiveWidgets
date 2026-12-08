@@ -37,9 +37,14 @@ data class WidgetConfig(
     val deviceOrder: List<String> = emptyList(),
     /** Icon per block: [TapAction.PHONE] or a device address. */
     val icons: Map<String, IconChoice> = emptyMap(),
+    /** The watch and earbuds widgets: [FIT_STRETCH] fills the whole widget, [FIT_UNIFORM] keeps a square in the middle of it. */
+    val fit: String = FIT_STRETCH,
     /** The widget this config was loaded for (not saved); the drawing widget finds its strokes with it. */
     val widgetId: Int = -1,
 )
+
+const val FIT_STRETCH = "stretch"
+const val FIT_UNIFORM = "uniform"
 
 object WidgetPrefs {
     private fun sp(context: Context) =
@@ -99,6 +104,7 @@ object WidgetPrefs {
             manualDevices = sp.getBoolean("${widgetId}_manual", false),
             deviceOrder = readList(sp, "${widgetId}_order"),
             icons = readIcons(sp, widgetId),
+            fit = sp.getString("${widgetId}_fit", defaults.fit) ?: defaults.fit,
             widgetId = widgetId,
         )
     }
@@ -111,6 +117,7 @@ object WidgetPrefs {
             .putBoolean("${widgetId}_art_colors", cfg.artColors)
             .putFloat("${widgetId}_height_scale", cfg.heightScale)
             .putString("${widgetId}_no_art", cfg.noArtMode)
+            .putString("${widgetId}_fit", cfg.fit)
             .putString("${widgetId}_savings", cfg.savings.toJson())
             .putString("${widgetId}_weather", cfg.weather.toJson())
             .putString("${widgetId}_shortcuts", cfg.shortcuts.toJson())
@@ -142,6 +149,7 @@ object WidgetPrefs {
             .remove("${widgetId}_art_colors")
             .remove("${widgetId}_height_scale")
             .remove("${widgetId}_no_art")
+            .remove("${widgetId}_fit")
             .remove("${widgetId}_savings")
             .remove("${widgetId}_weather")
             .remove("${widgetId}_actions")

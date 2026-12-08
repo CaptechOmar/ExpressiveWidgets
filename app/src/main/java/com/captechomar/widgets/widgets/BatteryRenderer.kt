@@ -184,22 +184,78 @@ object BatteryRenderer {
         BtBattery("Earbuds", "sample-buds", 90, true, DeviceKind.EARBUDS),
     )
 
-    // sizes and positions below are measured from the reference pictures, as fractions of the card's side
+    // Sizes and positions below are measured from the reference widgets, as fractions of the card's side.
+
     private fun cardRadius(s: Float, roundness: Float) = s * (0.02f + 0.12f * roundness.coerceIn(0f, 1f))
 
-    private fun drawName(canvas: Canvas, text: String, x: Float, firstBaseline: Float, width: Float, size: Float, pitch: Float, color: Int) {
-        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    /**
+     * Where things go on a watch or earbuds card of [w] x [h]. The picture is laid out on a square as wide as the
+     * widget is tall (or as the widget is wide, when it is narrower than tall). A wider widget keeps the left pieces on
+     * the left and the right ones on the right; with the uniform fit the square sits in the middle and the rest stays empty.
+     */
+    class Geo(val w: Float, val h: Float, val uniform: Boolean) {
+        val u = min(w, h)
+        private val ox = (w - u) / 2f
+        private val oy = (h - u) / 2f
+        fun xl(x: Float) = if (uniform) ox + x * u else x * u
+        fun xr(x: Float) = if (uniform) ox + x * u else w - (1f - x) * u
+        fun y(y: Float) = oy + y * u
+        val card: RectF get() = if (uniform) RectF(ox, oy, ox + u, oy + u) else RectF(0f, 0f, w, h)
+    }
+
+    /** The time on the watch face is two lines of the handwriting font; these are their sizes and places (fractions of [Geo.u]). */
+    object WatchTime {
+        const val FACE_X = 0.667f
+        const val DIGIT_HEIGHT = 0.113f
+        const val BASELINE_1 = 0.4952f
+        const val BASELINE_2 = 0.6238f
+
+        fun font(context: Context): Typeface =
+            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.mrs_sheppards) ?: Typeface.DEFAULT_BOLD
+
+        /** Text size (in the unit of [u]) that gives digits [DIGIT_HEIGHT] tall. */
+        fun textSize(context: Context, u: Float): Float {
+            val p = Paint().apply { typeface = font(context); textSize = 100f }
+            val r = android.graphics.Rect()
+            p.getTextBounds("12", 0, 2, r)
+            return 100f * (DIGIT_HEIGHT * u) / max(r.height(), 1)
+        }
+
+        /** Distance from the middle of a line's text box to its baseline, so a box can be centred where the digits should be. */
+        fun boxCentreToBaseline(context: Context, size: Float): Float {
+            val p = Paint().apply { typeface = font(context); textSize = size }
+            val fm = p.fontMetrics
+            return -(fm.ascent + fm.descent) / 2f
+        }
+    }
+
+    private fun mix(a: Int, b: Int, t: Float) = ColorUtils.blendARGB(a, b, t)
+
+    /** Lays the name out in lines of at most [width], breaking between words only (a word longer than that stays whole). */
+    private fun nameLines(text: String, paint: Paint, width: Float, maxLines: Int): List<String> {
+        val lines = ArrayList<String>()
+        var line = ""
+        for (word in text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+            val tryLine = if (line.isEmpty()) word else "$line $word"
+            if (line.isEmpty() || paint.measureText(tryLine) <= width) line = tryLine
+            else { lines += line; line = word }
+        }
+        if (line.isNotEmpty()) lines += line
+        if (lines.size > maxLines) {
+            val kept = lines.take(maxLines).toMutableList()
+            kept[maxLines - 1] = kept[maxLines - 1].trimEnd('.', ' ') + "…"
+            return kept
+        }
+        return lines
+    }
+
+    private fun drawName(canvas: Canvas, text: String, x: Float, firstBaseline: Float, width: Float, size: Float, pitch: Float, color: Int, maxLines: Int) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
             textSize = size
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, tp, width.toInt().coerceAtLeast(1))
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(3).setEllipsize(android.text.TextUtils.TruncateAt.END)
-            .setLineSpacing(pitch - (tp.fontMetrics.descent - tp.fontMetrics.ascent), 1f).build()
-        canvas.save()
-        canvas.translate(x, firstBaseline - layout.getLineBaseline(0))
-        layout.draw(canvas)
-        canvas.restore()
+        nameLines(text, p, width, maxLines).forEachIndexed { i, line -> canvas.drawText(line, x, firstBaseline + i * pitch, p) }
     }
 
     private fun drawPercent(canvas: Canvas, percent: Int, x: Float, baseline: Float, size: Float, color: Int, right: Boolean) {
@@ -212,95 +268,91 @@ object BatteryRenderer {
         canvas.drawText(if (percent >= 0) "$percent%" else "--", x, baseline, p)
     }
 
-    private fun drawOutline(canvas: Canvas, paint: Paint, points: FloatArray, ox: Float, oy: Float, u: Float) {
+    /** Draws a traced outline as one smooth curve through its points. */
+    private fun drawOutline(canvas: Canvas, paint: Paint, points: FloatArray, g: Geo, right: Boolean) {
+        val n = points.size / 2
+        if (n < 3) return
+        fun px(i: Int) = (if (right) g.xr(points[2 * (i % n)]) else g.xl(points[2 * (i % n)]))
+        fun py(i: Int) = g.y(points[2 * (i % n) + 1])
         val path = Path()
-        for (i in 0 until points.size / 2) {
-            val x = ox + points[2 * i] * u
-            val y = oy + points[2 * i + 1] * u
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
+        path.moveTo((px(n - 1) + px(0)) / 2f, (py(n - 1) + py(0)) / 2f)
+        for (i in 0 until n) path.quadTo(px(i), py(i), (px(i) + px(i + 1)) / 2f, (py(i) + py(i + 1)) / 2f)
         path.close()
         canvas.drawPath(path, paint)
     }
 
-    private fun mix(a: Int, b: Int, t: Float) = ColorUtils.blendARGB(a, b, t)
-
-    /** A card with a watch on the right, the device name top left and the charge bottom left. */
-    fun renderWatch(context: Context, cfg: WidgetConfig, w: Int, h: Int, device: Single = single(context, cfg, WATCH_KINDS)): Bitmap {
+    private fun newCard(context: Context, cfg: WidgetConfig, w: Int, h: Int): Triple<Bitmap, Canvas, Pair<Geo, WidgetColors>> {
         val bmp = Bitmap.createBitmap(max(w, 1), max(h, 1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val col = Palettes.resolve(context, cfg.palette)
+        val g = Geo(w.toFloat(), h.toFloat(), cfg.fit == com.captechomar.widgets.data.FIT_UNIFORM)
+        val r = cardRadius(g.u, cfg.roundness)
+        canvas.drawRoundRect(g.card, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col.container })
+        return Triple(bmp, canvas, g to col)
+    }
+
+    /**
+     * A card with a watch on the right, the device name top left and the charge bottom left. The time is drawn only
+     * when [drawTime] is set (pictures); on the home screen a live clock is put over the face instead.
+     */
+    fun renderWatch(
+        context: Context, cfg: WidgetConfig, w: Int, h: Int,
+        device: Single = single(context, cfg, WATCH_KINDS), drawTime: Boolean = true,
+    ): Bitmap {
+        val (bmp, canvas, gc) = newCard(context, cfg, w, h)
+        val (g, col) = gc
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val u = min(w, h).toFloat()
-        val ox = (w - u) / 2f
-        val oy = (h - u) / 2f
-        val r = cardRadius(u, cfg.roundness)
-        paint.color = col.container
-        canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, paint)
+        paint.color = col.strap
+        CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
+        paint.color = col.ring
+        CardShapes.WATCH_RING.forEach { drawOutline(canvas, paint, it, g, right = true) }
+        paint.color = col.face
+        CardShapes.WATCH_FACE.forEach { drawOutline(canvas, paint, it, g, right = true) }
 
-        val darkCard = ColorUtils.calculateLuminance(col.container) < 0.5
-        val strap = col.accentText
-        val ring = mix(col.container, strap, 0.22f)
-        val face = if (darkCard) mix(col.container, Color.BLACK, 0.4f) else col.content
-        val faceText = if (darkCard) col.content else col.container
-
-        paint.pathEffect = CornerPathEffect(0.006f * u)
-        paint.color = strap
-        CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, ox, oy, u) }
-        paint.color = ring
-        CardShapes.WATCH_RING.forEach { drawOutline(canvas, paint, it, ox, oy, u) }
-        paint.color = face
-        CardShapes.WATCH_FACE.forEach { drawOutline(canvas, paint, it, ox, oy, u) }
-        paint.pathEffect = null
-
-        // the time, in the handwriting font: two lines, centred on the face
-        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = faceText
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.mrs_sheppards) ?: Typeface.DEFAULT_BOLD
-            textAlign = Paint.Align.CENTER
-            textSize = 100f
+        if (drawTime) {
+            val size = WatchTime.textSize(context, g.u)
+            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = col.timeText
+                typeface = WatchTime.font(context)
+                textAlign = Paint.Align.CENTER
+                textSize = size
+            }
+            val now = java.util.Calendar.getInstance()
+            val hour = if (android.text.format.DateFormat.is24HourFormat(context)) now.get(java.util.Calendar.HOUR_OF_DAY)
+            else (now.get(java.util.Calendar.HOUR) .let { if (it == 0) 12 else it })
+            val x = g.xr(WatchTime.FACE_X)
+            canvas.drawText("%02d".format(hour), x, g.y(WatchTime.BASELINE_1), tp)
+            canvas.drawText("%02d".format(now.get(java.util.Calendar.MINUTE)), x, g.y(WatchTime.BASELINE_2), tp)
         }
-        val bounds = android.graphics.Rect()
-        tp.getTextBounds("12", 0, 2, bounds)
-        tp.textSize = 100f * (0.113f * u) / max(bounds.height(), 1)
-        val faceX = ox + 0.6667f * u
-        canvas.drawText("12", faceX, oy + 0.491f * u, tp)
-        canvas.drawText("30", faceX, oy + 0.622f * u, tp)
 
-        drawName(canvas, device.name, ox + 0.105f * u, oy + 0.157f * u, 0.36f * u, 0.078f * u, 0.092f * u, col.content)
-        drawPercent(canvas, device.percent, ox + 0.097f * u, oy + 0.906f * u, 0.162f * u, strap, right = false)
+        val nameColor = if (ColorUtils.calculateLuminance(col.container) < 0.5) col.timeText else col.content
+        drawName(canvas, device.name, g.xl(0.109f), g.y(0.1527f), 0.22f * g.u, 0.076f * g.u, 0.1021f * g.u, nameColor, 3)
+        drawPercent(canvas, device.percent, g.xl(0.088f), g.y(0.91f), 0.166f * g.u, col.soft, right = false)
         return bmp
     }
 
     /** A card with two earbuds, the device name top left and the charge bottom right. */
     fun renderBuds(context: Context, cfg: WidgetConfig, w: Int, h: Int, device: Single = single(context, cfg, BUDS_KINDS)): Bitmap {
-        val bmp = Bitmap.createBitmap(max(w, 1), max(h, 1), Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        val col = Palettes.resolve(context, cfg.palette)
+        val (bmp, canvas, gc) = newCard(context, cfg, w, h)
+        val (g, col) = gc
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val u = min(w, h).toFloat()
-        val ox = (w - u) / 2f
-        val oy = (h - u) / 2f
-        val r = cardRadius(u, cfg.roundness)
-        paint.color = col.container
-        canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, paint)
+        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col.container; style = Paint.Style.STROKE; strokeWidth = 0.016f * g.u }
 
-        val darkCard = ColorUtils.calculateLuminance(col.container) < 0.5
-        val bud = col.accentText
-        val blob = mix(col.container, bud, 0.3f)
-        val slit = if (darkCard) mix(col.container, Color.BLACK, 0.4f) else col.content
+        fun side(blobs: List<FloatArray>, buds: List<FloatArray>, slits: List<FloatArray>, right: Boolean) {
+            paint.color = col.blob
+            blobs.forEach { drawOutline(canvas, paint, it, g, right) }
+            // a thin gap in the card colour where a bud lies over its blob
+            buds.forEach { drawOutline(canvas, rim, it, g, right) }
+            paint.color = col.bud
+            buds.forEach { drawOutline(canvas, paint, it, g, right) }
+            paint.color = col.container
+            slits.forEach { drawOutline(canvas, paint, it, g, right) }
+        }
+        side(CardShapes.BUDS_BLOB_RIGHT, CardShapes.BUDS_BUD_RIGHT, CardShapes.BUDS_SLIT_RIGHT, right = true)
+        side(CardShapes.BUDS_BLOB_LEFT, CardShapes.BUDS_BUD_LEFT, CardShapes.BUDS_SLIT_LEFT, right = false)
 
-        paint.pathEffect = CornerPathEffect(0.006f * u)
-        paint.color = blob
-        CardShapes.BUDS_BLOB.forEach { drawOutline(canvas, paint, it, ox, oy, u) }
-        paint.color = bud
-        CardShapes.BUDS_BUD.forEach { drawOutline(canvas, paint, it, ox, oy, u) }
-        paint.color = slit
-        CardShapes.BUDS_SLIT.forEach { drawOutline(canvas, paint, it, ox, oy, u) }
-        paint.pathEffect = null
-
-        drawName(canvas, device.name, ox + 0.127f * u, oy + 0.195f * u, 0.45f * u, 0.089f * u, 0.108f * u, mix(col.container, col.content, 0.75f))
-        drawPercent(canvas, device.percent, ox + 0.865f * u, oy + 0.8727f * u, 0.178f * u, bud, right = true)
+        drawName(canvas, device.name, g.xl(0.124f), g.y(0.1849f), 0.42f * g.u, 0.0852f * g.u, 0.1174f * g.u, col.soft, 3)
+        drawPercent(canvas, device.percent, g.xr(0.90f), g.y(0.8955f), 0.166f * g.u, mix(col.container, col.bud, 0.8f), right = true)
         return bmp
     }
 }

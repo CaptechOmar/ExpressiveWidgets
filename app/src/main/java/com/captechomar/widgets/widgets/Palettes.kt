@@ -17,6 +17,9 @@ data class WidgetColors(
     val text: Int = content, val textVar: Int = content, val city: Int = accentText,
     /** Text on the clock tile. */
     val onTile: Int = text,
+    /** The watch and earbuds cards: the strap, the case ring, the dark face, the time and the name, the earbuds and their blobs. */
+    val strap: Int = accentText, val ring: Int = tile, val face: Int = track, val timeText: Int = content,
+    val soft: Int = textVar, val bud: Int = accentText, val blob: Int = fill,
 )
 
 /** Adds tertiary-style accents by turning the hue of the main colours, for palettes that have none of their own. */
@@ -84,6 +87,7 @@ object Palettes {
         // Text is drawn straight on the container, exactly like the Expressive Clock's dial, so the
         // pair is surface / onSurface. The bar colour is the first accent that stays readable under that text.
         val content = s.onSurface.toArgb()
+        val darkCard = androidx.core.graphics.ColorUtils.calculateLuminance(s.surfaceContainerHigh.toArgb()) < 0.5
         val fill = listOf(s.primaryContainer, s.secondaryContainer, s.tertiaryContainer, s.surfaceContainerHighest)
             .map { it.toArgb() }
             .firstOrNull { androidx.core.graphics.ColorUtils.calculateContrast(content, it) >= 4.5 }
@@ -104,6 +108,13 @@ object Palettes {
             text = s.onSurface.toArgb(),
             textVar = s.onSurfaceVariant.toArgb(),
             city = s.tertiaryContainer.toArgb(),
+            strap = s.tertiary.toArgb(),
+            ring = if (darkCard) s.secondaryContainer.toArgb() else s.outlineVariant.toArgb(),
+            face = if (darkCard) s.surfaceContainerLowest.toArgb() else s.onSurface.toArgb(),
+            timeText = if (darkCard) s.onTertiaryContainer.toArgb() else s.tertiaryContainer.toArgb(),
+            soft = if (darkCard) s.secondary.toArgb() else s.onSurfaceVariant.toArgb(),
+            bud = s.primary.toArgb(),
+            blob = s.primaryContainer.toArgb(),
         )
     }
 
@@ -117,6 +128,13 @@ object Palettes {
             onAccent = c.getColor(android.R.color.system_accent3_100),
             tile = c.getColor(android.R.color.system_accent2_700),
             accentText = c.getColor(android.R.color.system_accent1_200),
+            strap = c.getColor(android.R.color.system_accent3_300),
+            ring = c.getColor(android.R.color.system_accent2_700),
+            face = c.getColor(android.R.color.system_accent2_900),
+            timeText = c.getColor(android.R.color.system_accent3_100),
+            soft = c.getColor(android.R.color.system_accent2_300),
+            bud = c.getColor(android.R.color.system_accent1_200),
+            blob = c.getColor(android.R.color.system_accent1_600),
         ) else WidgetColors(
             container = c.getColor(android.R.color.system_accent2_100),
             track = c.getColor(android.R.color.system_accent2_50),
@@ -126,5 +144,12 @@ object Palettes {
             onAccent = c.getColor(android.R.color.system_accent3_900),
             tile = c.getColor(android.R.color.system_accent2_200),
             accentText = c.getColor(android.R.color.system_accent1_600),
+            strap = c.getColor(android.R.color.system_accent3_600),
+            ring = c.getColor(android.R.color.system_accent2_300),
+            face = c.getColor(android.R.color.system_accent2_900),
+            timeText = c.getColor(android.R.color.system_accent3_100),
+            soft = c.getColor(android.R.color.system_accent2_700),
+            bud = c.getColor(android.R.color.system_accent1_600),
+            blob = c.getColor(android.R.color.system_accent1_200),
         )
 }

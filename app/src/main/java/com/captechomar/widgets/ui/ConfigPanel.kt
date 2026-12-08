@@ -49,6 +49,9 @@ import com.captechomar.widgets.data.OpenScq30Store
 import com.captechomar.widgets.data.TapAction
 import com.captechomar.widgets.data.WidgetPrefs
 import com.captechomar.widgets.music.MediaAccess
+import com.captechomar.widgets.data.FIT_STRETCH
+import com.captechomar.widgets.data.FIT_UNIFORM
+import com.captechomar.widgets.widgets.BatteryCardKind
 import com.captechomar.widgets.widgets.Palettes
 import com.captechomar.widgets.widgets.WidgetKind
 import kotlin.math.roundToInt
@@ -99,6 +102,22 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
 
         if (kind.supportsArt) {
             NoArtSection(cfg.noArtMode, onMode = { cfg = cfg.copy(noArtMode = it) }, onChanged = { artVersion++ })
+        }
+
+        if (kind is BatteryCardKind) {
+            Section("Fit") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(FIT_STRETCH to "Stretch", FIT_UNIFORM to "Uniform").forEach { (value, label) ->
+                        val modifier = Modifier.weight(1f)
+                        if (cfg.fit == value) Button(onClick = { cfg = cfg.copy(fit = value) }, modifier = modifier) { Text(label) }
+                        else FilledTonalButton(onClick = { cfg = cfg.copy(fit = value) }, modifier = modifier) { Text(label) }
+                    }
+                }
+                Text(
+                    "Stretch fills the whole widget. Uniform keeps the picture square in the middle, however wide the widget is.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
 
         // Shape settings are whole numbers so the same shape can be typed in on another widget.
