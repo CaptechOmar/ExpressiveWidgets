@@ -377,16 +377,12 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
                 VariantPreview(kind, variant)
             }
         } else {
-            Container(Modifier.pageItem(1 + i)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { variant ->
-                        Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) },
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(variant.title, style = MaterialTheme.typography.titleLarge)
-                            VariantPreview(kind, variant, fill = true)
-                        }
+            // each shape is a card of its own, side by side
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEachIndexed { n, variant ->
+                    Container(Modifier.weight(1f).pageItem(1 + i + n).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
+                        Text(variant.title, style = MaterialTheme.typography.titleLarge)
+                        VariantPreview(kind, variant, fill = true)
                     }
                 }
             }
