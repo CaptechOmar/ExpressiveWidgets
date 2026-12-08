@@ -308,8 +308,13 @@ object BatteryRenderer {
         val (bmp, canvas, gc) = newCard(context, cfg, w, h)
         val (g, col) = gc
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        // the strap is grown a hair so it runs under the ring with no gap showing between them
         paint.color = col.strap
+        paint.style = Paint.Style.FILL_AND_STROKE
+        paint.strokeWidth = 0.012f * g.u
+        paint.strokeJoin = Paint.Join.ROUND
         CardShapes.WATCH_STRAP.forEach { drawOutline(canvas, paint, it, g, right = true) }
+        paint.style = Paint.Style.FILL
         paint.color = col.ring
         CardShapes.WATCH_RING.forEach { drawOutline(canvas, paint, it, g, right = true) }
         paint.color = col.face

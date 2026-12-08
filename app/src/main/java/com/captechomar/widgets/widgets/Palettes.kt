@@ -110,7 +110,8 @@ object Palettes {
             city = s.tertiaryContainer.toArgb(),
             // other palettes: the strap has the earbud colour and the ring the tertiary colour (Material You has its own, see dynamic())
             strap = s.primary.toArgb(),
-            ring = s.tertiary.toArgb(),
+            // the ring has the colour of the earbud tips
+            ring = s.tertiaryContainer.toArgb(),
             face = if (darkCard) s.surfaceContainerLowest.toArgb() else s.onSurface.toArgb(),
             timeText = if (darkCard) s.onTertiaryContainer.toArgb() else s.tertiaryContainer.toArgb(),
             soft = if (darkCard) s.secondary.toArgb() else s.onSurfaceVariant.toArgb(),
