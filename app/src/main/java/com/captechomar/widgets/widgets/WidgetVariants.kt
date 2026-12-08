@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
+import com.captechomar.widgets.data.IconChoice
 import com.captechomar.widgets.data.SavingsConfig
 import com.captechomar.widgets.data.Weather
 import com.captechomar.widgets.data.WidgetConfig
@@ -49,7 +50,11 @@ object WidgetVariants {
 
     private val battery: List<WidgetVariant> = BatteryKind.defaultConfig.let { base ->
         listOf(
-            WidgetVariant("batteries", "Batteries", "Your phone and your devices, one bar for each.", base.copy(roundness = 0.6f)),
+            WidgetVariant(
+                "batteries", "Batteries", "Your phone and your devices, one bar for each.", base.copy(roundness = 0.6f),
+                // the picture shows the filled watch icon
+                previewConfig = base.copy(roundness = 0.6f, icons = mapOf(BatteryRenderer.SAMPLE_OTHERS[0].address to IconChoice("watch", filled = true))),
+            ),
             WidgetVariant("watch", "Watch", "A watch with its name and charge.", base, kind = BatteryWatchKind),
             WidgetVariant("buds", "Buds", "Earbuds with their name and charge.", base, kind = BatteryBudsKind),
         )

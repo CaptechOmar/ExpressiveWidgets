@@ -58,6 +58,7 @@ import com.captechomar.widgets.widgets.Palettes
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.WidgetKind
 import com.captechomar.widgets.widgets.BatteryBudsKind
+import com.captechomar.widgets.widgets.BatteryCardKind
 import com.captechomar.widgets.widgets.BatteryWatchKind
 import com.captechomar.widgets.widgets.WidgetVariant
 import com.captechomar.widgets.widgets.WidgetVariants
@@ -358,20 +359,44 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
             Text(kind.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp))
         }
     }
-    WidgetVariants.of(kind).forEachIndexed { i, variant ->
-        Container(Modifier.pageItem(1 + i).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(variant.title, style = MaterialTheme.typography.titleLarge)
-                Text(variant.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // the watch and earbuds shapes are squares: they sit side by side on one row, the others get a card each
+    val rows = ArrayList<List<WidgetVariant>>()
+    WidgetVariants.of(kind).forEach { v ->
+        val last = rows.lastOrNull()
+        if (v.kind is BatteryCardKind && last != null && last.first().kind is BatteryCardKind) rows[rows.lastIndex] = last + v
+        else rows += listOf(v)
+    }
+    rows.forEachIndexed { i, row ->
+        if (row.size == 1) {
+            val variant = row[0]
+            Container(Modifier.pageItem(1 + i).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(variant.title, style = MaterialTheme.typography.titleLarge)
+                    Text(variant.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                VariantPreview(kind, variant)
             }
-            VariantPreview(kind, variant)
+        } else {
+            Container(Modifier.pageItem(1 + i)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { variant ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) },
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(variant.title, style = MaterialTheme.typography.titleLarge)
+                            VariantPreview(kind, variant, fill = true)
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 /** What the shape looks like on the home screen, drawn by the widget's own renderer with its live content. */
 @Composable
-private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant) {
+private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant, fill: Boolean = false) {
     val context = LocalContext.current
     // the drawing, watch and earbuds widgets are squares: shown at their own size, not stretched over the whole card
     val shown = variant.kind ?: kind
@@ -382,7 +407,7 @@ private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant) {
     val bitmap: Bitmap = remember(kind, variant.id, appColors) { WidgetVariants.renderPreview(context, shown, variant.previewConfig.copy(palette = Palettes.APP), w, h) }
     Image(
         bitmap.asImageBitmap(), contentDescription = "${variant.title} ${kind.title} widget",
-        modifier = if (square) Modifier.size(150.dp) else Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),
+        modifier = if (fill) Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h) else if (square) Modifier.size(150.dp) else Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h),
         contentScale = ContentScale.FillWidth,
     )
 }
