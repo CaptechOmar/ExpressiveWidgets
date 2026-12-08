@@ -215,7 +215,13 @@ private fun WeatherWidgetPicture(modifier: Modifier = Modifier) {
  * (the built-in diamond is taller than wide and would be squeezed).
  */
 private val RoundedDiamond: RoundedPolygon by lazy {
-    RoundedPolygon(floatArrayOf(0f, -1f, 1f, 0f, 0f, 1f, -1f, 0f), CornerRounding(0.42f), centerX = 0f, centerY = 0f)
+    // The shape is drawn into the unit square (0..1), so it is built there: with a half-diagonal of 0.6066 and a corner
+    // radius of 0.2574 (30 % of a side) the rounded tips just touch the edges of the square.
+    val a = 0.6066f
+    RoundedPolygon(
+        floatArrayOf(0.5f, 0.5f - a, 0.5f + a, 0.5f, 0.5f, 0.5f + a, 0.5f - a, 0.5f),
+        CornerRounding(0.2574f), centerX = 0.5f, centerY = 0.5f,
+    )
 }
 
 /**
