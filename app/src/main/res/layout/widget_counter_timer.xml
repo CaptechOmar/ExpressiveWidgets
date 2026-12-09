@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The running timer of the counter widget; it ticks by itself, so the app does not redraw it every second. -->
+<Chronometer xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/counter_timer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="start|center_vertical"
+    android:fontFamily="sans-serif-medium"
+    android:includeFontPadding="false"
+    android:singleLine="true"
+    android:textStyle="bold" />

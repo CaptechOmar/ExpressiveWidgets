@@ -176,7 +176,7 @@ object MusicKind : WidgetKind {
 }
 
 object WidgetKinds {
-    val all: List<WidgetKind> = listOf(BatteryKind, MusicKind, SavingsKind, WeatherKind, DrawingKind, ShortcutsKind)
+    val all: List<WidgetKind> = listOf(BatteryKind, MusicKind, SavingsKind, WeatherKind, DrawingKind, ShortcutsKind, CounterKind)
 
     /** Widgets that are offered on another widget's picker page instead of having a card of their own. */
     val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind)

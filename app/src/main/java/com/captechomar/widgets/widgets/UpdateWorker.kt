@@ -13,6 +13,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     override fun doWork(): Result {
         WeatherWidgetProvider.scheduleDateChange(applicationContext)
+        CounterWidgetProvider.ensureScheduled(applicationContext)
         try {
             WeatherRefresh.all(applicationContext, 55 * 60 * 1000L)
         } catch (_: Throwable) {

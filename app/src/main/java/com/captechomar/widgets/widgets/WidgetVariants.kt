@@ -7,11 +7,13 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
+import com.captechomar.widgets.data.CounterConfig
 import com.captechomar.widgets.data.IconChoice
 import com.captechomar.widgets.data.SavingsConfig
 import com.captechomar.widgets.data.Weather
 import com.captechomar.widgets.data.WidgetConfig
 import com.captechomar.widgets.data.WidgetPrefs
+import java.time.LocalDate
 import kotlin.math.ceil
 
 /** One shape of a widget that its picker page offers: the settings a new widget starts with. */
@@ -31,6 +33,7 @@ object WidgetVariants {
         BatteryWatchKind -> battery.filter { it.kind === BatteryWatchKind }
         BatteryBudsKind -> battery.filter { it.kind === BatteryBudsKind }
         SavingsKind -> savings
+        CounterKind -> counter
         DrawingKind -> drawing
         WeatherKind -> weather
         ShortcutsKind -> shortcuts
@@ -129,11 +132,34 @@ object WidgetVariants {
         )
     }
 
+    /** A counter that is part of the way to its target, for pictures of the counter widget (a new one has no dates). */
+    fun sampleCounter(config: WidgetConfig): WidgetConfig {
+        val today = LocalDate.now()
+        return config.copy(
+            counter = config.counter.copy(
+                name = "Birthday", startDate = today.minusDays(22).toString(), targetDate = today.plusDays(31).toString(),
+            ),
+        )
+    }
+
+    private val counter: List<WidgetVariant> = CounterKind.defaultConfig.let { base ->
+        val wavy = CounterConfig()
+        val plain = wavy.copy(expressive = false)
+        fun variant(id: String, title: String, text: String, config: WidgetConfig) =
+            WidgetVariant(id, title, text, config, previewConfig = sampleCounter(config))
+        listOf(
+            variant("wavy", "Wavy", "Round corners and a wavy progress line.", base.copy(counter = wavy)),
+            variant("rounded", "Rounded", "Softer corners with the wavy line.", base.copy(roundness = 0.6f, counter = wavy)),
+            variant("flat", "Flat", "A plain progress bar instead of the wave.", base.copy(counter = plain)),
+            variant("square", "Square", "Sharp corners and a plain progress bar.", base.copy(roundness = 0f, counter = plain)),
+        )
+    }
+
     /** Height in pixels of a preview of [kind] that is [width] pixels wide. */
     fun previewHeight(kind: WidgetKind, config: WidgetConfig, width: Int): Int =
         when (kind) {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
-            SavingsKind -> ceil(width * 110f / 250f).toInt()
+            SavingsKind, CounterKind -> ceil(width * 110f / 250f).toInt()
             DrawingKind, BatteryWatchKind, BatteryBudsKind -> width
             WeatherKind -> ceil(width * 110f / 250f).toInt()
             else -> ceil(width * 56f / 250f).toInt()
@@ -163,7 +189,9 @@ object WidgetVariants {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val variant = of(kind).firstOrNull { it.id == intent.getStringExtra(EXTRA_VARIANT) }
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID || variant == null) return
-        WidgetPrefs.save(context, id, variant.config)
+        // a counter starts counting on the day it is added
+        val config = if (kind === CounterKind) variant.config.copy(counter = variant.config.counter.stamped()) else variant.config
+        WidgetPrefs.save(context, id, config)
         WidgetUpdater.update(context, kind, id)
     }
 }

@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.captechomar.widgets.widgets.BatteryKind
 import com.captechomar.widgets.widgets.MusicKind
 import com.captechomar.widgets.widgets.DrawingKind
+import com.captechomar.widgets.widgets.CounterKind
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.ShortcutsKind
 import com.captechomar.widgets.widgets.WeatherKind
@@ -343,6 +344,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                     kind === MusicKind -> MusicCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === BatteryKind -> BatteryCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === SavingsKind -> SavingsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
+                    kind === CounterKind -> CounterCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === DrawingKind -> DrawingCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === ShortcutsKind -> ShortcutsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }

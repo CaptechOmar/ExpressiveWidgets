@@ -191,7 +191,7 @@ object SavingsRenderer {
     }
 
     /** Draws [str] with its vertical centre at [cy], shrinking it so it fits in [maxWidth]. */
-    private fun text(
+    internal fun text(
         canvas: Canvas, paint: Paint, str: String, x: Float, cy: Float, size: Float, color: Int,
         alpha: Float, align: Paint.Align, bold: Boolean, maxWidth: Float,
     ) {
@@ -217,7 +217,7 @@ object SavingsRenderer {
         return try { ResourcesCompat.getFont(context, R.font.noto_emoji).also { emojiFont = it } } catch (_: Throwable) { null }
     }
 
-    private fun drawEmoji(context: Context, canvas: Canvas, emoji: String, tile: RectF, mono: Boolean, color: Int) {
+    internal fun drawEmoji(context: Context, canvas: Canvas, emoji: String, tile: RectF, mono: Boolean, color: Int) {
         val size = tile.width() * 0.56f
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.textAlign = Paint.Align.CENTER

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import com.captechomar.widgets.R
+import com.captechomar.widgets.widgets.CounterKind
 import com.captechomar.widgets.widgets.DrawingKind
 import com.captechomar.widgets.widgets.Palettes
 import com.captechomar.widgets.widgets.SavingsKind
@@ -152,6 +153,13 @@ internal fun DrawingCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, 
 internal fun SavingsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
     PictureCard(kind, index, polygon, modifier, onClick = onClick) {
         SavingsWidgetPicture(Modifier.fillMaxHeight())
+    }
+
+/** The Counter card: a picture of the counter widget. */
+@Composable
+internal fun CounterCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, onClick = onClick) {
+        CounterWidgetPicture(Modifier.fillMaxHeight())
     }
 
 /**
@@ -323,6 +331,23 @@ private fun SavingsWidgetPicture(modifier: Modifier = Modifier) {
     }
     Image(
         bitmap.asImageBitmap(), contentDescription = "Savings widget",
+        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = true), contentScale = ContentScale.FillBounds,
+    )
+}
+
+/** A picture of the counter widget, drawn by its own renderer with a sample counter (22 days in, 31 to go). */
+@Composable
+private fun CounterWidgetPicture(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val appColors = rememberAppColors()
+    val w = 480
+    val h = (w / SAVINGS_PICTURE_RATIO).toInt()
+    val bitmap = remember(appColors) {
+        val config = WidgetVariants.sampleCounter(CounterKind.defaultConfig)
+        CounterKind.render(context, config.copy(palette = Palettes.APP), w, h)
+    }
+    Image(
+        bitmap.asImageBitmap(), contentDescription = "Counter widget",
         modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = true), contentScale = ContentScale.FillBounds,
     )
 }

@@ -26,6 +26,8 @@ data class WidgetConfig(
     val noArtMode: String = "icon",
     /** Settings of the savings widget. */
     val savings: SavingsConfig = SavingsConfig(),
+    /** Settings of the counter widget. */
+    val counter: CounterConfig = CounterConfig(),
     /** Settings of the weather widget. */
     val weather: WeatherConfig = WeatherConfig(),
     /** Tiles of the shortcuts widget. */
@@ -98,6 +100,7 @@ object WidgetPrefs {
             heightScale = sp.getFloat("${widgetId}_height_scale", defaults.heightScale),
             noArtMode = sp.getString("${widgetId}_no_art", defaults.noArtMode) ?: defaults.noArtMode,
             savings = SavingsConfig.fromJson(sp.getString("${widgetId}_savings", null)),
+            counter = CounterConfig.fromJson(sp.getString("${widgetId}_counter", null)),
             weather = WeatherConfig.fromJson(sp.getString("${widgetId}_weather", null)),
             shortcuts = ShortcutsConfig.fromJson(sp.getString("${widgetId}_shortcuts", null)),
             tapActions = readActions(sp, widgetId),
@@ -119,6 +122,7 @@ object WidgetPrefs {
             .putString("${widgetId}_no_art", cfg.noArtMode)
             .putString("${widgetId}_fit", cfg.fit)
             .putString("${widgetId}_savings", cfg.savings.toJson())
+            .putString("${widgetId}_counter", cfg.counter.toJson())
             .putString("${widgetId}_weather", cfg.weather.toJson())
             .putString("${widgetId}_shortcuts", cfg.shortcuts.toJson())
         val actions = JSONObject()
@@ -151,6 +155,7 @@ object WidgetPrefs {
             .remove("${widgetId}_no_art")
             .remove("${widgetId}_fit")
             .remove("${widgetId}_savings")
+            .remove("${widgetId}_counter")
             .remove("${widgetId}_weather")
             .remove("${widgetId}_actions")
             .remove("${widgetId}_manual")
