@@ -1,5 +1,6 @@
 package com.captechomar.widgets.music
 
+import android.app.Notification
 import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,10 +13,14 @@ import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.graphics.drawable.toBitmap
 import com.captechomar.widgets.data.GadgetbridgeStore
 import com.captechomar.widgets.data.OpenScq30Store
 import com.captechomar.widgets.widgets.MusicKind
 import com.captechomar.widgets.widgets.WidgetUpdater
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 /**
  * Notification access is what lets an app read other apps' media sessions.
@@ -42,6 +47,9 @@ class MediaListenerService : NotificationListenerService() {
         pendingClearKey = ""
     }
     private val handler = Handler(Looper.getMainLooper())
+    private val executor = Executors.newSingleThreadExecutor()
+    /** The cover address that is being downloaded right now. */
+    private var downloading: String? = null
 
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = refresh()
@@ -58,6 +66,8 @@ class MediaListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         GadgetbridgeStore.onPosted(this, sbn)
         OpenScq30Store.onPosted(this, sbn)
+        // some players only put the cover in their notification: look again when the player's notification changes
+        if (sbn != null && sbn.packageName == lastPkg && isMediaNotification(sbn)) handler.post { refresh() }
     }
 
     override fun onNotificationRemoved(
@@ -127,17 +137,85 @@ class MediaListenerService : NotificationListenerService() {
         val bitmap = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-        if (bitmap != null && !bitmap.isRecycled) {
-            var h = bitmap.width * 31 + bitmap.height
-            for (i in 0 until 8) {
-                h = h * 31 + bitmap.getPixel((bitmap.width - 1) * i / 7, (bitmap.height - 1) * ((i * 5) % 8) / 7)
-            }
-            return "bmp:$h"
-        }
+        if (bitmap != null && !bitmap.isRecycled) return "bmp:${fingerprint(bitmap)}"
         val uri = md.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
             ?: md.getString(MediaMetadata.METADATA_KEY_ART_URI)
             ?: md.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
         return uri?.let { "uri:$it" }
+    }
+
+    private fun fingerprint(bitmap: Bitmap): Int {
+        var h = bitmap.width * 31 + bitmap.height
+        for (i in 0 until 8) {
+            h = h * 31 + bitmap.getPixel((bitmap.width - 1) * i / 7, (bitmap.height - 1) * ((i * 5) % 8) / 7)
+        }
+        return h
+    }
+
+    private fun isMediaNotification(sbn: StatusBarNotification): Boolean =
+        sbn.notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || sbn.notification.category == Notification.CATEGORY_TRANSPORT
+
+    /** The cover in the player's own notification (its large icon), for players that don't put one in the media session. */
+    @Suppress("DEPRECATION")
+    private fun notificationArt(pkg: String): Bitmap? = try {
+        activeNotifications.orEmpty().firstOrNull { it.packageName == pkg && isMediaNotification(it) }?.let { sbn ->
+            val n = sbn.notification
+            val bmp = n.getLargeIcon()?.loadDrawable(this)?.toBitmap() ?: (n.extras.getParcelable(Notification.EXTRA_LARGE_ICON) as? Bitmap)
+            bmp?.takeIf { it.width >= 96 && it.height >= 96 }
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    private fun useArt(art: Bitmap, sig: String, key: String) {
+        MusicStore.saveArt(this, art)
+        artSig = sig
+        artOwnerKey = key
+        handler.removeCallbacks(clearRunnable)
+        pendingClearKey = ""
+    }
+
+    /** A cover given as a web address: downloaded in the background and shown if the track is still the same. */
+    private fun fetchRemoteArt(uri: String, key: String) {
+        if (downloading == uri) return
+        downloading = uri
+        executor.execute {
+            val bmp = download(uri)
+            handler.post {
+                downloading = null
+                if (currentKey != key) return@post
+                if (bmp != null) {
+                    useArt(bmp, "uri:$uri", key)
+                } else if (artOwnerKey != key) {
+                    // it can't be fetched: don't keep showing the cover of an earlier track
+                    MusicStore.saveArt(this, null)
+                    artSig = null
+                    artOwnerKey = key
+                }
+                WidgetUpdater.updateKind(this, MusicKind)
+            }
+        }
+    }
+
+    private fun download(uri: String): Bitmap? {
+        // https first (cleartext traffic is blocked on newer Android), then the address as it was given
+        val candidates = listOfNotNull(if (uri.startsWith("http://")) "https://" + uri.removePrefix("http://") else null, uri)
+        for (address in candidates) {
+            try {
+                val c = URL(address).openConnection() as HttpURLConnection
+                c.connectTimeout = 8000
+                c.readTimeout = 8000
+                try {
+                    if (c.responseCode != 200 || c.contentLengthLong > 12_000_000L) continue
+                    val bmp = c.inputStream.use { BitmapFactory.decodeStream(it) }
+                    if (bmp != null) return bmp
+                } finally {
+                    c.disconnect()
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        return null
     }
 
     private fun refresh() {
@@ -170,18 +248,35 @@ class MediaListenerService : NotificationListenerService() {
         lastPkg = pkg
 
         val sig = md?.let { artSignature(it) }
-        if (sig != null) {
-            if (sig != artSig || artOwnerKey != key) {
-                val art = loadArt(md!!)
-                if (art != null) {
-                    MusicStore.saveArt(this, art)
-                    artSig = sig
-                    artOwnerKey = key
-                    handler.removeCallbacks(clearRunnable)
-                    pendingClearKey = ""
+        var artFound = sig != null && sig == artSig && artOwnerKey == key
+        if (!artFound && md != null && sig != null) {
+            val art = loadArt(md)
+            if (art != null) {
+                useArt(art, sig, key)
+                artFound = true
+            } else {
+                val remote = remoteArtUri(md)
+                if (remote != null) {
+                    // a web address: another app's old cover can't be right while the new one is on its way
+                    if (appChanged && artOwnerKey != key) {
+                        MusicStore.saveArt(this, null)
+                        artSig = null
+                    }
+                    fetchRemoteArt(remote, key)
+                    artFound = true
                 }
             }
-        } else if (artOwnerKey != key) {
+        }
+        if (!artFound) {
+            val fromNotification = notificationArt(pkg)
+            if (fromNotification != null) {
+                val nsig = "notif:${fingerprint(fromNotification)}"
+                if (nsig != artSig || artOwnerKey != key) useArt(fromNotification, nsig, key)
+                artFound = true
+            }
+        }
+        // no cover anywhere: never keep the cover of an earlier track on show for good
+        if (!artFound && artOwnerKey != key) {
             if (appChanged) {
                 // another app: the old cover can't be right, so drop it at once
                 MusicStore.saveArt(this, null)
@@ -197,20 +292,24 @@ class MediaListenerService : NotificationListenerService() {
         WidgetUpdater.updateKind(this, MusicKind)
     }
 
+    private fun artUri(md: MediaMetadata): String? =
+        md.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+            ?: md.getString(MediaMetadata.METADATA_KEY_ART_URI)
+            ?: md.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+
+    private fun remoteArtUri(md: MediaMetadata): String? =
+        artUri(md)?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+
     private fun loadArt(md: MediaMetadata): Bitmap? {
         val bitmap = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
         if (bitmap != null) return bitmap
-        val uri = md.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
-            ?: md.getString(MediaMetadata.METADATA_KEY_ART_URI)
-            ?: md.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
-            ?: return null
+        val uri = artUri(md) ?: return null
+        if (uri.startsWith("http://") || uri.startsWith("https://")) return null
         return try {
-            val parsed = Uri.parse(uri)
-            if (parsed.scheme == "content" || parsed.scheme == "file") {
-                contentResolver.openInputStream(parsed)?.use { BitmapFactory.decodeStream(it) }
-            } else null
+            // content://, file:// and android.resource:// all open through the content resolver
+            contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it) }
         } catch (_: Throwable) {
             null
         }

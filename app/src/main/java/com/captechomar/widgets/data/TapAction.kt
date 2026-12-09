@@ -19,6 +19,8 @@ data class TapAction(val type: Type = Type.DEFAULT, val uri: String = "", val la
     companion object {
         const val PHONE = "phone"
         const val AUTO = "auto"
+        /** The single tap action of the watch and earbuds widgets. */
+        const val CARD = "card"
 
         fun fromJson(o: JSONObject) = TapAction(
             type = runCatching { Type.valueOf(o.getString("type")) }.getOrDefault(Type.DEFAULT),

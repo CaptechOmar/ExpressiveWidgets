@@ -169,13 +169,25 @@ object BatteryRenderer {
     /** What a watch or earbuds card shows: a name and a charge level. */
     class Single(val name: String, val percent: Int)
 
-    /** The device a card of [kinds] shows: the first chosen device of that kind, else the first device, else the phone. */
+    /**
+     * The device a card of [kinds] shows. A device (or the phone) chosen in the settings is the only one shown, and a
+     * chosen device that is not connected reads "Not connected". With nothing chosen it is the first chosen-by-kind
+     * connected device, else the phone.
+     */
     fun single(context: Context, cfg: WidgetConfig, kinds: Set<DeviceKind>): Single {
+        val chosen = cfg.deviceAddresses.firstOrNull()
+        if (chosen == TapAction.PHONE) return Single(Build.MODEL ?: "Phone", BatteryReader.phone(context).percent)
+        if (chosen != null) {
+            val d = BatteryReader.devices(context, listOf(chosen), manual = true).firstOrNull()
+            return if (d != null) Single(d.name, d.percent) else Single(NOT_CONNECTED, -1)
+        }
         val devices = BatteryReader.devices(context, cfg.deviceAddresses, cfg.manualDevices)
         val d = devices.firstOrNull { it.kind in kinds } ?: devices.firstOrNull()
         if (d != null) return Single(d.name, d.percent)
         return Single(Build.MODEL ?: "Phone", BatteryReader.phone(context).percent)
     }
+
+    const val NOT_CONNECTED = "Not connected"
 
     val WATCH_KINDS = setOf(DeviceKind.WATCH)
     val BUDS_KINDS = setOf(DeviceKind.EARBUDS, DeviceKind.HEADPHONES, DeviceKind.EARBUD_LEFT, DeviceKind.EARBUD_RIGHT, DeviceKind.EARBUD_CASE)

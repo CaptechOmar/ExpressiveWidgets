@@ -108,7 +108,17 @@ abstract class BatteryCardKind(
     override fun bindClicks(
         context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float,
     ) {
-        views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, widgetId))
+        // the one tap action set in the settings (older widgets may still have one under the chosen device)
+        val action = cfg.tapActions[TapAction.CARD] ?: cfg.deviceAddresses.firstOrNull()?.let { cfg.tapActions[it] } ?: TapAction()
+        val intent = when (action.type) {
+            TapAction.Type.NONE -> null
+            TapAction.Type.INTENT -> action.intent()?.let { openable(context, it) } ?: Intent(context, MainActivity::class.java)
+            TapAction.Type.DEFAULT -> Intent(context, MainActivity::class.java)
+        }
+        views.setOnClickPendingIntent(
+            R.id.widget_root,
+            intent?.let { PendingIntent.getActivity(context, widgetId * 10, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) },
+        )
     }
 }
 

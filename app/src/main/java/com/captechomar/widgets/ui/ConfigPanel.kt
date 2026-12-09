@@ -166,7 +166,8 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
             }
             Section("Devices") {
                 Text(
-                    "Drag the handle to reorder. The toggle puts a device on the widget while it is connected. " +
+                    if (kind is BatteryCardKind) "Pick the one device this widget shows. If it is not connected the widget says so."
+                    else "Drag the handle to reorder. The toggle puts a device on the widget while it is connected. " +
                         "The gear changes its icon and what happens when you tap it.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -190,7 +191,11 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
             cfg.deviceAddresses.filter { a -> entries.none { it.key == a } }.forEach { a ->
                 entries += DeviceEntry(a, if (GadgetbridgeStore.isGbAddress(a)) GadgetbridgeStore.nameOf(a) else if (OpenScq30Store.isAddress(a)) OpenScq30Store.labelOf(a) else a, DeviceKind.OTHER)
             }
-            DeviceList(cfg, entries, autoPick) { cfg = it }
+            if (kind is BatteryCardKind) CardDevicePicker(cfg, entries) { cfg = it }
+            else DeviceList(cfg, entries, autoPick) { cfg = it }
+            }
+            if (kind is BatteryCardKind) {
+                Section("When tapped") { CardTapAction(cfg) { cfg = it } }
             }
         }
 
