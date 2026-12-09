@@ -52,6 +52,8 @@ data class CounterConfig(
     val format: CounterFormat = CounterFormat.DAYS,
     val expressive: Boolean = true,
     val monoEmoji: Boolean = true,
+    /** File name (in the app's files folder) of the background picture, or empty. */
+    val bgFile: String = "",
 ) {
     val start: LocalDate get() = parse(startDate) ?: LocalDate.now()
     val target: LocalDate get() = parse(targetDate) ?: start.plusDays(DEFAULT_SPAN)
@@ -139,6 +141,7 @@ data class CounterConfig(
         .put("startDate", startDate).put("targetDate", targetDate)
         .put("infinite", infinite).put("format", format.id)
         .put("expressive", expressive).put("monoEmoji", monoEmoji)
+        .put("bgFile", bgFile)
         .toString()
 
     companion object {
@@ -172,6 +175,7 @@ data class CounterConfig(
                     format = CounterFormat.fromId(o.optString("format", d.format.id)),
                     expressive = o.optBoolean("expressive", d.expressive),
                     monoEmoji = o.optBoolean("monoEmoji", d.monoEmoji),
+                    bgFile = o.optString("bgFile", d.bgFile),
                 )
             } catch (_: Throwable) {
                 d

@@ -62,7 +62,7 @@ object CounterKind : WidgetKind {
             val room = widthDp - 2 * pad
             val fitted = if (widest > room && widest > 0f) size * room / widest else size
             chrono.setTextViewTextSize(R.id.counter_timer, TypedValue.COMPLEX_UNIT_DIP, fitted)
-            chrono.setTextColor(R.id.counter_timer, Palettes.resolve(context, cfg.palette).content)
+            chrono.setTextColor(R.id.counter_timer, CounterRenderer.colors(context, cfg, widthDp, heightDp).content)
             val base = SystemClock.elapsedRealtime() + if (timer.countDown) timer.remainderMs else -timer.remainderMs
             chrono.setChronometerCountDown(R.id.counter_timer, timer.countDown)
             chrono.setChronometer(R.id.counter_timer, base, label, true)

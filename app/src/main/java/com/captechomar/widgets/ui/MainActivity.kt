@@ -343,15 +343,19 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                 when {
                     kind === MusicKind -> MusicCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === BatteryKind -> BatteryCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
-                    kind === SavingsKind -> SavingsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
-                    kind === CounterKind -> CounterCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
+                    // the counter has no card of its own: it sits on the Goals card next to savings
+                    kind === SavingsKind -> GoalsCard(
+                        i, shape, Modifier.pageItem(i),
+                        onOpenSavings = { open(i) }, onOpenCounter = { open(WidgetKinds.all.indexOf(CounterKind)) },
+                    )
+                    kind === CounterKind -> Unit
                     kind === DrawingKind -> DrawingCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === ShortcutsKind -> ShortcutsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(i))
                 }
             }
-            if (listBelow) WidgetList(refresh, firstSlot = WidgetKinds.all.size)
+            if (listBelow) WidgetList(refresh, firstSlot = WidgetKinds.all.size - 1)
         }
         if (picker >= 0) {
             Box(

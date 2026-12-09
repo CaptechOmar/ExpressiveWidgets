@@ -142,6 +142,7 @@ object WidgetPrefs {
     fun delete(context: Context, widgetId: Int) {
         DrawingStore.delete(context, widgetId)
         SavingsStore.deleteBackground(context, SavingsConfig.fromJson(sp(context).getString("${widgetId}_savings", null)).bgFile)
+        SavingsStore.deleteBackground(context, CounterConfig.fromJson(sp(context).getString("${widgetId}_counter", null)).bgFile)
         ShortcutsConfig.fromJson(sp(context).getString("${widgetId}_shortcuts", null)).items.forEach { ShortcutFiles.delete(context, it.icon) }
         sp(context).edit()
             .remove("${widgetId}_shortcuts")

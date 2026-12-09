@@ -1,5 +1,7 @@
 package com.captechomar.widgets.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.captechomar.widgets.data.CounterConfig
 import com.captechomar.widgets.data.CounterFormat
+import com.captechomar.widgets.data.SavingsStore
 import com.captechomar.widgets.data.WidgetPrefs
 import com.captechomar.widgets.widgets.WidgetKind
 import java.time.LocalDate
@@ -60,6 +63,18 @@ fun CounterConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSav
     var pickingTarget by remember { mutableStateOf(false) }
     var pickingFormat by remember { mutableStateOf(false) }
 
+    // the previous background is only deleted once the new settings are saved
+    val oldBg = remember { c.bgFile }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val name = SavingsStore.saveBackground(context, uri)
+            if (name != null) {
+                if (cfg.counter.bgFile != oldBg) SavingsStore.deleteBackground(context, cfg.counter.bgFile)
+                update { it.copy(bgFile = name) }
+            }
+        }
+    }
+
     val preview = remember(cfg) { kind.render(context, cfg, 900, 566) }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -75,6 +90,25 @@ fun CounterConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSav
         }
 
         Section("Appearance") {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { picker.launch("image/*") },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Set background image", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (c.bgFile.isEmpty()) "Choose a photo from your gallery" else "Tap to change the photo",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (c.bgFile.isNotEmpty()) {
+                    TextButton(onClick = {
+                        if (cfg.counter.bgFile != oldBg) SavingsStore.deleteBackground(context, cfg.counter.bgFile)
+                        update { it.copy(bgFile = "") }
+                    }) { Text("Remove") }
+                }
+            }
             CounterSwitchRow("Expressive style", "Use wavy shapes instead of standard linear ones", c.expressive) { v -> update { it.copy(expressive = v) } }
             CounterSwitchRow("Monochrome emoji", "Make the emoji match the widget's text color", c.monoEmoji) { v -> update { it.copy(monoEmoji = v) } }
             CounterSwitchRow("Infinite counter", "Track time without a fixed target date", c.infinite) { v -> update { it.copy(infinite = v) } }
@@ -124,6 +158,7 @@ fun CounterConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSav
 
         Button(
             onClick = {
+                if (cfg.counter.bgFile != oldBg) SavingsStore.deleteBackground(context, oldBg)
                 WidgetPrefs.save(context, widgetId, cfg)
                 onSaved()
             },

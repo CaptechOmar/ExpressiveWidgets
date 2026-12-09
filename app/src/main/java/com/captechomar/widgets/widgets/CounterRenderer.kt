@@ -2,14 +2,18 @@ package com.captechomar.widgets.widgets
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import com.captechomar.widgets.data.CounterConfig
 import com.captechomar.widgets.data.CounterFormat
 import com.captechomar.widgets.data.CounterTimer
+import com.captechomar.widgets.data.SavingsStore
 import com.captechomar.widgets.data.WidgetConfig
 import java.time.LocalDate
 import kotlin.math.PI
@@ -32,6 +36,12 @@ object CounterRenderer {
     fun liveTimer(c: CounterConfig): CounterTimer? =
         if (c.format == CounterFormat.TIMER) c.timer().takeIf { it.running } else null
 
+    /** The widget's colours: from its picture when it has one (the way Material You takes them from a wallpaper), else its palette. */
+    fun colors(context: Context, cfg: WidgetConfig, w: Float, h: Float): WidgetColors {
+        val bg = SavingsStore.loadBackground(context, cfg.counter.bgFile)
+        return if (bg != null) PictureColors.fromPicture(bg, w, h, Palettes.isDark(context)) else Palettes.resolve(context, cfg.palette)
+    }
+
     /**
      * With [live] the value of a running timer is left out of the picture, because a ticking text is put there.
      * Pictures drawn for the settings and the pickers are not live and draw the value themselves.
@@ -40,7 +50,8 @@ object CounterRenderer {
         val c = cfg.counter
         val bmp = Bitmap.createBitmap(max(w, 1), max(h, 1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val col = Palettes.resolve(context, cfg.palette)
+        val bg = SavingsStore.loadBackground(context, c.bgFile)
+        val col = if (bg != null) PictureColors.fromPicture(bg, w.toFloat(), h.toFloat(), Palettes.isDark(context)) else Palettes.resolve(context, cfg.palette)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val W = w.toFloat()
         val H = h.toFloat()
@@ -49,10 +60,29 @@ object CounterRenderer {
         val outerR = H * 0.14f * k
         val today = LocalDate.now()
 
-        paint.color = col.container
-        canvas.drawRoundRect(RectF(0f, 0f, W, H), outerR, outerR, paint)
-        val soft = col.fill
-        val tert = col.accent
+        // card, with the chosen picture behind a tint so the text stays readable
+        val card = RectF(0f, 0f, W, H)
+        if (bg != null) {
+            canvas.save()
+            canvas.clipPath(Path().apply { addRoundRect(card, outerR, outerR, Path.Direction.CW) })
+            val shader = BitmapShader(bg, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            val scale = max(W / bg.width, H / bg.height)
+            shader.setLocalMatrix(Matrix().apply {
+                setScale(scale, scale)
+                postTranslate((W - bg.width * scale) / 2f, (H - bg.height * scale) / 2f)
+            })
+            paint.shader = shader
+            canvas.drawRect(card, paint)
+            paint.shader = null
+            paint.color = (col.container and 0x00FFFFFF) or (0xAB shl 24)
+            canvas.drawRect(card, paint)
+            canvas.restore()
+        } else {
+            paint.color = col.container
+            canvas.drawRoundRect(card, outerR, outerR, paint)
+        }
+        val soft = (col.fill and 0x00FFFFFF) or (if (bg != null) 0xCC shl 24 else 0xFF shl 24)
+        val tert = (col.accent and 0x00FFFFFF) or (if (bg != null) 0xE0 shl 24 else 0xFF shl 24)
 
         // header: small label, counter name, emoji tile
         val tile = RectF(

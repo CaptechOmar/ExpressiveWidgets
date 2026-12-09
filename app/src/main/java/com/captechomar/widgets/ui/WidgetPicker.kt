@@ -148,19 +148,29 @@ internal fun DrawingCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, 
         DrawingWidgetPicture(Modifier.size(112.dp))
     }
 
-/** The Savings card: a picture of the savings widget. */
+/**
+ * The Goals card: the savings and counter widgets share one card, each shown by its wavy picture, side by side. Tapping
+ * a picture opens the page with the shapes of that widget.
+ */
 @Composable
-internal fun SavingsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    PictureCard(kind, index, polygon, modifier, onClick = onClick) {
-        SavingsWidgetPicture(Modifier.fillMaxHeight())
+internal fun GoalsCard(
+    index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onOpenSavings: () -> Unit, onOpenCounter: () -> Unit,
+) {
+    Container(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(start = 10.dp, top = 9.dp)) {
+            ShapeIcon(SavingsKind.iconRes, index, polygon, 56.dp)
+            Text("Goals", style = MaterialTheme.typography.titleLarge)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable(onClick = onOpenSavings)) {
+                SavingsWidgetPicture(Modifier.fillMaxWidth(), byWidth = true)
+            }
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable(onClick = onOpenCounter)) {
+                CounterWidgetPicture(Modifier.fillMaxWidth(), byWidth = true)
+            }
+        }
     }
-
-/** The Counter card: a picture of the counter widget. */
-@Composable
-internal fun CounterCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    PictureCard(kind, index, polygon, modifier, onClick = onClick) {
-        CounterWidgetPicture(Modifier.fillMaxHeight())
-    }
+}
 
 /**
  * A picture of the 2 x 2 music widget: album art, play, previous and next, each in its own shape. Every colour comes
@@ -320,7 +330,7 @@ private fun DrawingWidgetPicture(modifier: Modifier = Modifier) {
  * from the wallpaper like the widget does, so the picture is redrawn when they or the light/dark mode change.
  */
 @Composable
-private fun SavingsWidgetPicture(modifier: Modifier = Modifier) {
+private fun SavingsWidgetPicture(modifier: Modifier = Modifier, byWidth: Boolean = false) {
     val context = LocalContext.current
     val appColors = rememberAppColors()
     val w = 480
@@ -331,13 +341,13 @@ private fun SavingsWidgetPicture(modifier: Modifier = Modifier) {
     }
     Image(
         bitmap.asImageBitmap(), contentDescription = "Savings widget",
-        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = true), contentScale = ContentScale.FillBounds,
+        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = !byWidth), contentScale = ContentScale.FillBounds,
     )
 }
 
 /** A picture of the counter widget, drawn by its own renderer with a sample counter (22 days in, 31 to go). */
 @Composable
-private fun CounterWidgetPicture(modifier: Modifier = Modifier) {
+private fun CounterWidgetPicture(modifier: Modifier = Modifier, byWidth: Boolean = false) {
     val context = LocalContext.current
     val appColors = rememberAppColors()
     val w = 480
@@ -348,7 +358,7 @@ private fun CounterWidgetPicture(modifier: Modifier = Modifier) {
     }
     Image(
         bitmap.asImageBitmap(), contentDescription = "Counter widget",
-        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = true), contentScale = ContentScale.FillBounds,
+        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = !byWidth), contentScale = ContentScale.FillBounds,
     )
 }
 
