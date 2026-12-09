@@ -77,6 +77,8 @@ private val PICTURE_ICON_SIZE = 70.dp
 @Composable
 internal fun PictureCard(
     kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier,
+    /** The card's heading, when it is not the widget's own title. */
+    title: String = kind.title,
     /** The picture sits level with the icon (its centre on the icon's centre line) instead of at the top. */
     alignToIcon: Boolean = false,
     onClick: () -> Unit, picture: @Composable () -> Unit,
@@ -85,7 +87,7 @@ internal fun PictureCard(
         // the title sits at the top and the icon below it
         val titleAndIcon: @Composable () -> Unit = {
             Column(Modifier.padding(start = 10.dp, top = 9.dp)) {
-                Text(kind.title, style = MaterialTheme.typography.titleLarge)
+                Text(title, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(PICTURE_CARD_ICON_GAP))
                 ShapeIcon(kind.iconRes, index, polygon, PICTURE_ICON_SIZE)
             }
@@ -148,29 +150,12 @@ internal fun DrawingCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, 
         DrawingWidgetPicture(Modifier.size(112.dp))
     }
 
-/**
- * The Goals card: the savings and counter widgets share one card, each shown by its wavy picture, side by side. Tapping
- * a picture opens the page with the shapes of that widget.
- */
+/** The Goals card: a picture of the savings widget. Its page has the savings and the counter widgets. */
 @Composable
-internal fun GoalsCard(
-    index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onOpenSavings: () -> Unit, onOpenCounter: () -> Unit,
-) {
-    Container(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(start = 10.dp, top = 9.dp)) {
-            ShapeIcon(SavingsKind.iconRes, index, polygon, 56.dp)
-            Text("Goals", style = MaterialTheme.typography.titleLarge)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable(onClick = onOpenSavings)) {
-                SavingsWidgetPicture(Modifier.fillMaxWidth(), byWidth = true)
-            }
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).clickable(onClick = onOpenCounter)) {
-                CounterWidgetPicture(Modifier.fillMaxWidth(), byWidth = true)
-            }
-        }
+internal fun SavingsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, title = "Goals", onClick = onClick) {
+        SavingsWidgetPicture(Modifier.fillMaxHeight())
     }
-}
 
 /**
  * A picture of the 2 x 2 music widget: album art, play, previous and next, each in its own shape. Every colour comes
@@ -330,7 +315,7 @@ private fun DrawingWidgetPicture(modifier: Modifier = Modifier) {
  * from the wallpaper like the widget does, so the picture is redrawn when they or the light/dark mode change.
  */
 @Composable
-private fun SavingsWidgetPicture(modifier: Modifier = Modifier, byWidth: Boolean = false) {
+private fun SavingsWidgetPicture(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val appColors = rememberAppColors()
     val w = 480
@@ -341,24 +326,7 @@ private fun SavingsWidgetPicture(modifier: Modifier = Modifier, byWidth: Boolean
     }
     Image(
         bitmap.asImageBitmap(), contentDescription = "Savings widget",
-        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = !byWidth), contentScale = ContentScale.FillBounds,
-    )
-}
-
-/** A picture of the counter widget, drawn by its own renderer with a sample counter (22 days in, 31 to go). */
-@Composable
-private fun CounterWidgetPicture(modifier: Modifier = Modifier, byWidth: Boolean = false) {
-    val context = LocalContext.current
-    val appColors = rememberAppColors()
-    val w = 480
-    val h = (w / SAVINGS_PICTURE_RATIO).toInt()
-    val bitmap = remember(appColors) {
-        val config = WidgetVariants.sampleCounter(CounterKind.defaultConfig)
-        CounterKind.render(context, config.copy(palette = Palettes.APP), w, h)
-    }
-    Image(
-        bitmap.asImageBitmap(), contentDescription = "Counter widget",
-        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = !byWidth), contentScale = ContentScale.FillBounds,
+        modifier = modifier.aspectRatio(SAVINGS_PICTURE_RATIO, matchHeightConstraintsFirst = true), contentScale = ContentScale.FillBounds,
     )
 }
 
@@ -391,12 +359,15 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
     Box(Modifier.pageItem(0)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.tool_back), contentDescription = "Back") }
-            Text(kind.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp))
+            Text(if (kind === SavingsKind) "Goals" else kind.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp))
         }
     }
     // the watch and earbuds shapes are squares: they sit side by side on one row, the others get a card each
     val rows = ArrayList<List<WidgetVariant>>()
-    WidgetVariants.of(kind).forEach { v ->
+    if (kind === SavingsKind) {
+        // the Goals page: each row has a savings shape and the counter shape that goes with it
+        rows += WidgetVariants.of(kind).chunked(2)
+    } else WidgetVariants.of(kind).forEach { v ->
         val last = rows.lastOrNull()
         if (v.kind is BatteryCardKind && last != null && last.first().kind is BatteryCardKind) rows[rows.lastIndex] = last + v
         else rows += listOf(v)
@@ -416,7 +387,10 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { n, variant ->
                     Container(Modifier.weight(1f).pageItem(1 + i + n).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
-                        Text(variant.title, style = MaterialTheme.typography.titleLarge)
+                        if (kind === SavingsKind) {
+                            Text((variant.kind ?: kind).title, style = MaterialTheme.typography.titleLarge)
+                            Text(variant.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else Text(variant.title, style = MaterialTheme.typography.titleLarge)
                         VariantPreview(kind, variant, fill = true)
                     }
                 }
@@ -432,8 +406,10 @@ private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant, fill: Boole
     // the drawing, watch and earbuds widgets are squares: shown at their own size, not stretched over the whole card
     val shown = variant.kind ?: kind
     val square = shown === DrawingKind || shown === BatteryWatchKind || shown === BatteryBudsKind
-    val w = if (square) 480 else 960
-    val h = WidgetVariants.previewHeight(shown, variant.previewConfig, w)
+    // savings and counter sit side by side on the Goals page, so they are drawn tall, like the card on the Widgets tab
+    val tall = fill && (shown === SavingsKind || shown === CounterKind)
+    val w = if (square || tall) 480 else 960
+    val h = if (tall) (w / SAVINGS_PICTURE_RATIO).toInt() else WidgetVariants.previewHeight(shown, variant.previewConfig, w)
     val appColors = rememberAppColors()
     val bitmap: Bitmap = remember(kind, variant.id, appColors) { WidgetVariants.renderPreview(context, shown, variant.previewConfig.copy(palette = Palettes.APP), w, h) }
     Image(

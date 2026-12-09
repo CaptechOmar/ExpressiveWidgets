@@ -343,11 +343,8 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                 when {
                     kind === MusicKind -> MusicCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === BatteryKind -> BatteryCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
-                    // the counter has no card of its own: it sits on the Goals card next to savings
-                    kind === SavingsKind -> GoalsCard(
-                        i, shape, Modifier.pageItem(i),
-                        onOpenSavings = { open(i) }, onOpenCounter = { open(WidgetKinds.all.indexOf(CounterKind)) },
-                    )
+                    // the counter has no card of its own: it is on the page of the Goals (savings) card
+                    kind === SavingsKind -> SavingsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === CounterKind -> Unit
                     kind === DrawingKind -> DrawingCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
                     kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }

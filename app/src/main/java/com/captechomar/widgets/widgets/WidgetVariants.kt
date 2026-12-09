@@ -32,7 +32,8 @@ object WidgetVariants {
         BatteryKind -> battery
         BatteryWatchKind -> battery.filter { it.kind === BatteryWatchKind }
         BatteryBudsKind -> battery.filter { it.kind === BatteryBudsKind }
-        SavingsKind -> savings
+        // the Goals page: a savings shape and its counter shape side by side
+        SavingsKind -> savings.zip(counter).flatMap { listOf(it.first, it.second) }
         CounterKind -> counter
         DrawingKind -> drawing
         WeatherKind -> weather
@@ -146,7 +147,7 @@ object WidgetVariants {
         val wavy = CounterConfig()
         val plain = wavy.copy(expressive = false)
         fun variant(id: String, title: String, text: String, config: WidgetConfig) =
-            WidgetVariant(id, title, text, config, previewConfig = sampleCounter(config))
+            WidgetVariant(id, title, text, config, previewConfig = sampleCounter(config), kind = CounterKind)
         listOf(
             variant("wavy", "Wavy", "Round corners and a wavy progress line.", base.copy(counter = wavy)),
             variant("rounded", "Rounded", "Softer corners with the wavy line.", base.copy(roundness = 0.6f, counter = wavy)),
