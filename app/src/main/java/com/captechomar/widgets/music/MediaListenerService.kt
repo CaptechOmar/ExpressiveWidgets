@@ -28,6 +28,11 @@ import java.util.concurrent.Executors
  */
 class MediaListenerService : NotificationListenerService() {
 
+    companion object {
+        /** True while the system has this listener bound; false means the widget gets no updates. */
+        @Volatile var alive = false
+    }
+
     private var manager: MediaSessionManager? = null
     private var tracked: List<MediaController> = emptyList()
     private var currentKey = ""
@@ -82,6 +87,8 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     override fun onListenerConnected() {
+        alive = true
+        MusicDiag.listener(this, "connected")
         try {
             GadgetbridgeStore.rescan(this, activeNotifications)
             OpenScq30Store.rescan(this, activeNotifications)
@@ -98,12 +105,15 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        alive = false
+        MusicDiag.listener(this, "disconnected by the system")
         release()
         // some phones unbind the listener to save battery; ask the system to connect it again
         MediaAccess.requestRebind(this)
     }
 
     override fun onDestroy() {
+        alive = false
         release()
         super.onDestroy()
     }
@@ -144,12 +154,15 @@ class MediaListenerService : NotificationListenerService() {
         return uri?.let { "uri:$it" }
     }
 
-    private fun fingerprint(bitmap: Bitmap): Int {
+    private fun fingerprint(bitmap: Bitmap): Int = try {
         var h = bitmap.width * 31 + bitmap.height
         for (i in 0 until 8) {
             h = h * 31 + bitmap.getPixel((bitmap.width - 1) * i / 7, (bitmap.height - 1) * ((i * 5) % 8) / 7)
         }
-        return h
+        h
+    } catch (_: Throwable) {
+        // a bitmap whose pixels can't be read (hardware bitmaps): tell covers apart by identity instead
+        System.identityHashCode(bitmap)
     }
 
     private fun isMediaNotification(sbn: StatusBarNotification): Boolean =
@@ -184,6 +197,7 @@ class MediaListenerService : NotificationListenerService() {
             handler.post {
                 downloading = null
                 if (currentKey != key) return@post
+                MusicDiag.cover(this, if (bmp != null) "web link downloaded" else "web link could not be downloaded")
                 if (bmp != null) {
                     useArt(bmp, "uri:$uri", key)
                 } else if (artOwnerKey != key) {
@@ -219,6 +233,14 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     private fun refresh() {
+        try {
+            refreshNow()
+        } catch (t: Throwable) {
+            MusicDiag.error(this, "refresh", t)
+        }
+    }
+
+    private fun refreshNow() {
         // the session that is playing wins; otherwise the most recent one that actually has metadata
         val controller = tracked.firstOrNull { isPlaying(it) }
             ?: tracked.firstOrNull { it.metadata != null }
@@ -249,11 +271,13 @@ class MediaListenerService : NotificationListenerService() {
 
         val sig = md?.let { artSignature(it) }
         var artFound = sig != null && sig == artSig && artOwnerKey == key
+        var source = if (artFound) "same cover as before" else "no cover"
         if (!artFound && md != null && sig != null) {
             val art = loadArt(md)
             if (art != null) {
                 useArt(art, sig, key)
                 artFound = true
+                source = "image from the player"
             } else {
                 val remote = remoteArtUri(md)
                 if (remote != null) {
@@ -264,6 +288,7 @@ class MediaListenerService : NotificationListenerService() {
                     }
                     fetchRemoteArt(remote, key)
                     artFound = true
+                    source = "web link, downloading"
                 }
             }
         }
@@ -273,6 +298,7 @@ class MediaListenerService : NotificationListenerService() {
                 val nsig = "notif:${fingerprint(fromNotification)}"
                 if (nsig != artSig || artOwnerKey != key) useArt(fromNotification, nsig, key)
                 artFound = true
+                source = "notification image"
             }
         }
         // no cover anywhere: never keep the cover of an earlier track on show for good
@@ -288,6 +314,8 @@ class MediaListenerService : NotificationListenerService() {
                 handler.postDelayed(clearRunnable, 3000)
             }
         }
+        MusicDiag.refresh(this, "$pkg · \"$title\" · ${if (isPlaying(controller)) "playing" else "not playing"}")
+        MusicDiag.cover(this, source)
         MusicStore.save(this, title, artist, pkg, isPlaying(controller))
         WidgetUpdater.updateKind(this, MusicKind)
     }

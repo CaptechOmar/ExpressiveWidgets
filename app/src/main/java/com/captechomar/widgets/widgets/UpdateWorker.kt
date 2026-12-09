@@ -18,6 +18,8 @@ class UpdateWorker(context: Context, params: WorkerParameters) : Worker(context,
             WeatherRefresh.all(applicationContext, 55 * 60 * 1000L)
         } catch (_: Throwable) {
         }
+        // a dead media listener means the music widget stops following what plays
+        com.captechomar.widgets.music.MediaAccess.requestRebind(applicationContext)
         WidgetUpdater.updateAll(applicationContext)
         return Result.success()
     }

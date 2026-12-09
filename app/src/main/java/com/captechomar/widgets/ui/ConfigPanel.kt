@@ -208,6 +208,19 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
             ) { notificationLauncher.launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         }
 
+        if (kind.needsNotificationAccess) {
+            var statusVersion by remember { mutableStateOf(0) }
+            val status = remember(statusVersion, notificationAccess) { com.captechomar.widgets.music.MusicDiag.report(context) }
+            Section("Status") {
+                Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FilledTonalButton(onClick = {
+                    com.captechomar.widgets.music.MediaAccess.forceRebind(context)
+                    statusVersion++
+                }) { Text("Reconnect") }
+                FilledTonalButton(onClick = { statusVersion++ }) { Text("Refresh status") }
+            }
+        }
+
         Button(
             onClick = {
                 WidgetPrefs.save(context, widgetId, cfg)

@@ -32,17 +32,25 @@ object WidgetUpdater {
     }
 
     private fun update(context: Context, awm: AppWidgetManager, kind: WidgetKind, widgetId: Int) {
-        try {
-            val size = sizeOf(context, awm, widgetId)
-            val cfg = WidgetPrefs.load(context, widgetId, kind.defaultConfig)
-            val bitmap = kind.renderWidget(context, cfg, size.wPx, size.hPx)
-            val views = RemoteViews(context.packageName, kind.layoutRes)
-            views.setImageViewBitmap(R.id.widget_image, bitmap)
-            kind.bindClicks(context, views, widgetId, cfg, size.wDp, size.hDp)
-            awm.updateAppWidget(widgetId, views)
-        } catch (_: Throwable) {
-            // never let one widget crash the receiver
+        // If the system refuses a picture (too big for the launcher), a smaller one is tried: a refused update leaves the
+        // old picture on the home screen for good, which looks like a widget that is stuck.
+        var error: Throwable? = null
+        for (scale in floatArrayOf(1f, 0.6f, 0.35f)) {
+            try {
+                val size = sizeOf(context, awm, widgetId)
+                val cfg = WidgetPrefs.load(context, widgetId, kind.defaultConfig)
+                val bitmap = kind.renderWidget(context, cfg, (size.wPx * scale).toInt().coerceAtLeast(1), (size.hPx * scale).toInt().coerceAtLeast(1))
+                val views = RemoteViews(context.packageName, kind.layoutRes)
+                views.setImageViewBitmap(R.id.widget_image, bitmap)
+                kind.bindClicks(context, views, widgetId, cfg, size.wDp, size.hDp)
+                awm.updateAppWidget(widgetId, views)
+                return
+            } catch (t: Throwable) {
+                error = t
+            }
         }
+        // never let one widget crash the receiver
+        error?.let { com.captechomar.widgets.music.MusicDiag.error(context, "${kind.title} widget", it) }
     }
 
     /** Height divided by width of a placed widget. */

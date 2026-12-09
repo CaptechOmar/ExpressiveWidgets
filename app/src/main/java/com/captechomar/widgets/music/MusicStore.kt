@@ -74,14 +74,40 @@ object MusicStore {
 }
 
 object MediaAccess {
-    /** Asks Android to bind the media listener again if notification access is on but the service isn't running. */
+    private const val PREFS = "music_rebind"
+
+    /**
+     * Asks Android to bind the media listener again if notification access is on but the service isn't running. Some
+     * phones and tablets ignore that, so when it is still not running (at most every 10 minutes) the service is switched
+     * off and on, which makes the system bind it again.
+     */
     fun requestRebind(context: Context) {
         try {
-            if (isEnabled(context)) {
-                android.service.notification.NotificationListenerService.requestRebind(
-                    android.content.ComponentName(context, MediaListenerService::class.java),
-                )
+            if (!isEnabled(context)) return
+            val app = context.applicationContext
+            android.service.notification.NotificationListenerService.requestRebind(
+                android.content.ComponentName(app, MediaListenerService::class.java),
+            )
+            val sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            if (!MediaListenerService.alive && now - sp.getLong("last", 0L) > 10 * 60 * 1000L) {
+                sp.edit().putLong("last", now).apply()
+                forceRebind(app)
             }
+        } catch (_: Throwable) {
+        }
+    }
+
+    /** Switches the listener component off and on again, then asks for a rebind. */
+    fun forceRebind(context: Context) {
+        try {
+            val app = context.applicationContext
+            val cn = android.content.ComponentName(app, MediaListenerService::class.java)
+            val pm = app.packageManager
+            pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            android.service.notification.NotificationListenerService.requestRebind(cn)
+            MusicDiag.listener(app, "reconnect requested")
         } catch (_: Throwable) {
         }
     }

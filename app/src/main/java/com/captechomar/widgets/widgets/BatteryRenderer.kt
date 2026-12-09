@@ -285,7 +285,8 @@ object BatteryRenderer {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             textAlign = if (right) Paint.Align.RIGHT else Paint.Align.LEFT
         }
-        canvas.drawText(if (percent >= 0) "$percent%" else "--", x, baseline, p)
+        // nothing is shown when there is no level (device not connected)
+        if (percent >= 0) canvas.drawText("$percent%", x, baseline, p)
     }
 
     /** A traced outline as one smooth curve through its points. */
