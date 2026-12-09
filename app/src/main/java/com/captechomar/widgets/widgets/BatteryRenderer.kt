@@ -336,15 +336,21 @@ object BatteryRenderer {
             val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = readable(col.face, col.timeText, col.content, col.bud, col.strap)
                 typeface = WatchTime.font(context)
-                textAlign = Paint.Align.CENTER
+                textAlign = Paint.Align.LEFT
                 textSize = size
             }
             val now = java.util.Calendar.getInstance()
             val hour = if (android.text.format.DateFormat.is24HourFormat(context)) now.get(java.util.Calendar.HOUR_OF_DAY)
-            else (now.get(java.util.Calendar.HOUR) .let { if (it == 0) 12 else it })
-            val x = g.xr(WatchTime.FACE_X)
-            canvas.drawText("%02d".format(hour), x, g.y(WatchTime.BASELINE_1), tp)
-            canvas.drawText("%02d".format(now.get(java.util.Calendar.MINUTE)), x, g.y(WatchTime.BASELINE_2), tp)
+            else (now.get(java.util.Calendar.HOUR).let { if (it == 0) 12 else it })
+            val lines = listOf("%02d".format(hour), "%02d".format(now.get(java.util.Calendar.MINUTE)))
+            // centre what is actually drawn (the slanted digits, not their text boxes) on the middle of the ring
+            val b1 = android.graphics.Rect().also { tp.getTextBounds(lines[0], 0, lines[0].length, it) }
+            val b2 = android.graphics.Rect().also { tp.getTextBounds(lines[1], 0, lines[1].length, it) }
+            val pitch = (WatchTime.BASELINE_2 - WatchTime.BASELINE_1) * g.u
+            val cx = g.xr(WatchTime.FACE_X)
+            val first = g.y(0.5f) - (b1.top + b2.bottom + pitch) / 2f
+            canvas.drawText(lines[0], cx - (b1.left + b1.right) / 2f, first, tp)
+            canvas.drawText(lines[1], cx - (b2.left + b2.right) / 2f, first + pitch, tp)
         }
 
         val nameColor = readable(col.container, col.timeText, col.content, col.soft, col.bud)
