@@ -32,8 +32,8 @@ object WidgetVariants {
         BatteryKind -> battery
         BatteryWatchKind -> battery.filter { it.kind === BatteryWatchKind }
         BatteryBudsKind -> battery.filter { it.kind === BatteryBudsKind }
-        // the Goals page: a savings shape and its counter shape side by side
-        SavingsKind -> savings.zip(counter).flatMap { listOf(it.first, it.second) }
+        // the Goals page: the wavy savings and counter widgets side by side, nothing else for now
+        SavingsKind -> listOf(savings.first(), counter.first())
         CounterKind -> counter
         DrawingKind -> drawing
         WeatherKind -> weather

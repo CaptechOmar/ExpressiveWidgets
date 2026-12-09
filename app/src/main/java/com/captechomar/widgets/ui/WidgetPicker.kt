@@ -387,10 +387,8 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { n, variant ->
                     Container(Modifier.weight(1f).pageItem(1 + i + n).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
-                        if (kind === SavingsKind) {
-                            Text((variant.kind ?: kind).title, style = MaterialTheme.typography.titleLarge)
-                            Text(variant.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else Text(variant.title, style = MaterialTheme.typography.titleLarge)
+                        // on the Goals page the card is named after the widget, not the shape
+                        Text(if (kind === SavingsKind) (variant.kind ?: kind).title else variant.title, style = MaterialTheme.typography.titleLarge)
                         VariantPreview(kind, variant, fill = true)
                     }
                 }
