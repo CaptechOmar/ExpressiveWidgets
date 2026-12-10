@@ -43,6 +43,18 @@ class WidgetConfigActivity : ComponentActivity() {
         val kind = WidgetKinds.byProvider(
             AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.className
         ) ?: BatteryKind
+        // a folder added from the app already has its apps (picked before it was placed): no second question
+        if (kind is FolderKind) {
+            val cfg = com.captechomar.widgets.data.WidgetPrefs.load(this, widgetId, kind.defaultConfig)
+            val picked = if (cfg.folder.apps.isEmpty()) com.captechomar.widgets.widgets.FolderWidgets.takePending(this, kind) else null
+            if (picked != null) {
+                com.captechomar.widgets.data.WidgetPrefs.save(this, widgetId, cfg.copy(folder = com.captechomar.widgets.data.FolderConfig(picked)))
+                WidgetUpdater.update(applicationContext, kind, widgetId)
+                setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+                finish()
+                return
+            }
+        }
         enableEdgeToEdge()
         setContent {
             AppTheme {

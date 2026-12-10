@@ -3,7 +3,6 @@ package com.captechomar.widgets.widgets
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.CornerPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -31,38 +30,39 @@ object FolderRenderer {
     /** One thing in a folder: an app, or (for the pictures in the app) a built-in icon. */
     class Entry(val pkg: String? = null, @DrawableRes val iconRes: Int = 0)
 
-    /** Positions as fractions of the shape's box, which is [aspect] wide for every 1 high; [diameter] is a fraction of its width. */
-    class Spec(val aspect: Float, val slots: List<Pair<Float, Float>>, val dots: Pair<Float, Float>, val diameter: Float)
-
-    private val TRIANGLE = Spec(
-        aspect = 1.09f,
-        slots = listOf(0.495f to 0.211f, 0.34f to 0.52f, 0.65f to 0.52f, 0.19f to 0.80f, 0.80f to 0.80f),
-        dots = 0.495f to 0.80f, diameter = 0.252f,
-    )
-    private val SQUARE = Spec(
-        aspect = 1.03f,
-        slots = listOf(
-            0.196f to 0.18f, 0.50f to 0.18f, 0.81f to 0.18f,
-            0.196f to 0.49f, 0.50f to 0.49f, 0.81f to 0.49f,
-            0.196f to 0.82f, 0.50f to 0.82f,
-        ),
-        dots = 0.81f to 0.82f, diameter = 0.254f,
-    )
-    // clockwise from the top
-    private val FLOWER = Spec(
-        aspect = 0.94f,
-        slots = listOf(0.497f to 0.183f, 0.795f to 0.337f, 0.795f to 0.656f, 0.497f to 0.817f, 0.205f to 0.656f, 0.205f to 0.337f),
-        dots = 0.497f to 0.50f, diameter = 0.27f,
+    /** The traced shape, see [FolderShapes]: its outline, the slot centres, the dots and their sizes, all fractions of the shape's box. */
+    class Spec(
+        val aspect: Float, val outline: FloatArray, val slots: List<Pair<Float, Float>>, val dots: Pair<Float, Float>,
+        val diameter: Float, val dotRadius: Float, val dotOffset: Float,
     )
 
     fun spec(shape: FolderShape): Spec = when (shape) {
-        FolderShape.TRIANGLE -> TRIANGLE
-        FolderShape.SQUARE -> SQUARE
-        FolderShape.FLOWER -> FLOWER
+        FolderShape.TRIANGLE -> FolderShapes.TRIANGLE
+        FolderShape.SQUARE -> FolderShapes.SQUARE
+        FolderShape.FLOWER -> FolderShapes.FLOWER
+    }
+
+    /** The traced outline as a smooth closed curve (a Catmull-Rom spline through the traced points) in the box [box]. */
+    fun outlinePath(shape: FolderShape, box: RectF): Path {
+        val o = spec(shape).outline
+        val n = o.size / 2
+        fun x(i: Int) = box.left + o[2 * Math.floorMod(i, n)] * box.width()
+        fun y(i: Int) = box.top + o[2 * Math.floorMod(i, n) + 1] * box.height()
+        val path = Path()
+        path.moveTo(x(0), y(0))
+        for (i in 0 until n) {
+            path.cubicTo(
+                x(i) + (x(i + 1) - x(i - 1)) / 6f, y(i) + (y(i + 1) - y(i - 1)) / 6f,
+                x(i + 1) - (x(i + 2) - x(i)) / 6f, y(i + 1) - (y(i + 2) - y(i)) / 6f,
+                x(i + 1), y(i + 1),
+            )
+        }
+        path.close()
+        return path
     }
 
     /** Where everything is in a widget [w] x [h] (any unit: pixels for drawing, dp for the tap targets). */
-    class Placement(val box: RectF, val slots: List<RectF>, val dots: RectF)
+    class Placement(val box: RectF, val slots: List<RectF>, val dots: RectF, val dotRadius: Float, val dotOffset: Float)
 
     fun place(shape: FolderShape, w: Float, h: Float): Placement {
         val s = spec(shape)
@@ -76,7 +76,7 @@ object FolderRenderer {
             val cy = top + p.second * bh
             return RectF(cx - d / 2f, cy - d / 2f, cx + d / 2f, cy + d / 2f)
         }
-        return Placement(RectF(left, top, left + bw, top + bh), s.slots.map(::at), at(s.dots))
+        return Placement(RectF(left, top, left + bw, top + bh), s.slots.map(::at), at(s.dots), s.dotRadius * bw, s.dotOffset * bw)
     }
 
     fun render(context: Context, shape: FolderShape, cfg: WidgetConfig, w: Int, h: Int, entries: List<Entry>): Bitmap {
@@ -91,27 +91,7 @@ object FolderRenderer {
 
         // the shape behind everything
         paint.color = col.container
-        when (shape) {
-            FolderShape.SQUARE -> canvas.drawRoundRect(box, box.width() * 0.12f, box.width() * 0.12f, paint)
-            FolderShape.TRIANGLE -> {
-                // a triangle a little bigger than its box: the rounded corners eat the difference
-                val path = Path().apply {
-                    moveTo(box.left + box.width() * 0.5f, box.top - box.height() * 0.07f)
-                    lineTo(box.right + box.width() * 0.05f, box.bottom + box.height() * 0.045f)
-                    lineTo(box.left - box.width() * 0.05f, box.bottom + box.height() * 0.045f)
-                    close()
-                }
-                paint.pathEffect = CornerPathEffect(box.width() * 0.17f)
-                canvas.drawPath(path, paint)
-                paint.pathEffect = null
-            }
-            FolderShape.FLOWER -> {
-                // six petals, one behind each slot, joined by a disc in the middle
-                val petal = p.slots[0].width() / 2f + box.width() * 0.06f
-                p.slots.forEach { canvas.drawCircle(it.centerX(), it.centerY(), petal, paint) }
-                canvas.drawCircle(p.dots.centerX(), p.dots.centerY(), box.width() * 0.31f, paint)
-            }
-        }
+        canvas.drawPath(outlinePath(shape, box), paint)
 
         // a circle and the app's icon for each slot
         entries.take(p.slots.size).forEachIndexed { i, entry ->
@@ -132,10 +112,8 @@ object FolderRenderer {
         } else {
             // the four dots that open the whole folder
             paint.color = col.fill
-            val dot = p.dots.width() * 0.13f
-            val off = p.dots.width() * 0.16f
             for (dx in intArrayOf(-1, 1)) for (dy in intArrayOf(-1, 1)) {
-                canvas.drawCircle(p.dots.centerX() + dx * off, p.dots.centerY() + dy * off, dot, paint)
+                canvas.drawCircle(p.dots.centerX() + dx * p.dotOffset, p.dots.centerY() + dy * p.dotOffset, p.dotRadius, paint)
             }
         }
         return bmp

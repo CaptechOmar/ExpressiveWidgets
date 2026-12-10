@@ -90,6 +90,9 @@ class FolderFlowerWidgetProvider : BaseWidgetProvider(FolderFlowerKind)
 object FolderWidgets {
     const val ACTION_ADDED = "com.captechomar.widgets.FOLDER_ADDED"
     private const val EXTRA_APPS = "apps"
+    private const val PENDING = "folder_pending"
+    /** How long the apps picked in the app wait for the launcher to place the widget. */
+    private const val PENDING_MS = 2 * 60 * 1000L
 
     /** Asks the launcher to place a folder widget; once it is there it gets [apps]. */
     fun requestAdd(context: Context, kind: FolderKind, apps: List<String>) {
@@ -98,6 +101,10 @@ object FolderWidgets {
             Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", Toast.LENGTH_LONG).show()
             return
         }
+        // the launcher opens the widget's settings once it is placed; they take these apps instead of asking again
+        context.applicationContext.getSharedPreferences(PENDING, Context.MODE_PRIVATE).edit()
+            .putString(kind.providerClass.name, org.json.JSONArray(apps).toString())
+            .putLong(kind.providerClass.name + "_at", System.currentTimeMillis()).apply()
         // the system adds the new widget's id to this intent, so it has to be mutable (and explicit)
         val callback = PendingIntent.getBroadcast(
             context, 6000 + WidgetKinds.all.indexOf(kind),
@@ -107,11 +114,28 @@ object FolderWidgets {
         awm.requestPinAppWidget(ComponentName(context, kind.providerClass), null, callback)
     }
 
+    /** The apps picked in the app for a widget that was just asked for, once; null when there are none or they are old. */
+    fun takePending(context: Context, kind: FolderKind): List<String>? {
+        val sp = context.applicationContext.getSharedPreferences(PENDING, Context.MODE_PRIVATE)
+        val key = kind.providerClass.name
+        val json = sp.getString(key, null)
+        val fresh = System.currentTimeMillis() - sp.getLong(key + "_at", 0L) < PENDING_MS
+        sp.edit().remove(key).remove(key + "_at").apply()
+        if (json == null || !fresh) return null
+        return try {
+            val arr = org.json.JSONArray(json)
+            (0 until arr.length()).map { arr.getString(it) }.takeIf { it.isNotEmpty() }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     /** The launcher placed a folder asked for with [requestAdd]: give it the apps that were picked. */
     fun onAdded(context: Context, kind: FolderKind, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val apps = intent.getStringArrayExtra(EXTRA_APPS)?.toList() ?: return
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        takePending(context, kind)
         val base = WidgetPrefs.load(context, id, kind.defaultConfig)
         WidgetPrefs.save(context, id, base.copy(folder = com.captechomar.widgets.data.FolderConfig(apps.distinct())))
         WidgetUpdater.update(context, kind, id)
