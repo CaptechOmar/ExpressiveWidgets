@@ -356,23 +356,11 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                     kind === CounterKind -> Unit
                     kind === DrawingKind -> DrawingCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
                     kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
-                    // the folders and the Shortcuts Bar come after the other cards, below
-                    kind is FolderKind || kind === ShortcutsKind -> Unit
+                    kind === ShortcutsKind -> ShortcutsCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
+                    // the folders are on the Shortcuts page
+                    kind is FolderKind -> Unit
                     else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(slot++))
                 }
-            }
-            // the folders, two to a line; each asks for its apps before it is added
-            WidgetKinds.folders.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { kind -> FolderCard(kind, Modifier.weight(1f).pageItem(slot++)) { folderPicking = kind } }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            // the Shortcuts Bar has a wide line of its own below them and is added as it is
-            ShortcutsBarCard(ShortcutsKind, Modifier.pageItem(slot++)) {
-                val awm = AppWidgetManager.getInstance(context)
-                if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(ComponentName(context, ShortcutsKind.providerClass), null, null)
-                else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
             }
             if (listBelow) WidgetList(refresh, firstSlot = slot)
         }
@@ -398,7 +386,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                             .padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 20.dp + bottomPad),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        WidgetPickerContent(WidgetKinds.all[picker], onBack = close)
+                        WidgetPickerContent(WidgetKinds.all[picker], onBack = close, onPickFolder = { folderPicking = it })
                     }
                 }
             }

@@ -184,6 +184,13 @@ internal fun ShortcutsBarCard(kind: WidgetKind, modifier: Modifier = Modifier, o
     }
 }
 
+/** The Shortcuts card: a picture of the shortcuts widget. */
+@Composable
+internal fun ShortcutsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PictureCard(kind, index, polygon, modifier, title = "Shortcuts", alignToIcon = true, onClick = onClick) {
+        ShortcutsWidgetPicture()
+    }
+
 /** The Drawing card: a picture of the drawing widget. */
 @Composable
 internal fun DrawingCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
@@ -254,6 +261,61 @@ private fun WeatherWidgetPicture(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(R.drawable.wn_pcloudy1), contentDescription = null, modifier = Modifier.size(62.dp))
+    }
+}
+
+/**
+ * A square turned on its corner with big round corners, like the shape behind the waveform in the reference picture
+ * (the built-in diamond is taller than wide and would be squeezed).
+ */
+private val RoundedDiamond: RoundedPolygon by lazy {
+    // The shape is drawn into the unit square (0..1), so it is built there: with a half-diagonal of 0.6066 and a corner
+    // radius of 0.2574 (30 % of a side) the rounded tips just touch the edges of the square.
+    val a = 0.6066f
+    RoundedPolygon(
+        floatArrayOf(0.5f, 0.5f - a, 0.5f + a, 0.5f, 0.5f, 0.5f + a, 0.5f - a, 0.5f),
+        CornerRounding(0.2574f), centerX = 0.5f, centerY = 0.5f,
+    )
+}
+
+/**
+ * A picture of the shortcuts widget, in the proportions of the reference picture: a square with a full-height pill
+ * on the left and a soft diamond with a sound wave over a scalloped circle with the QR code on the right, the three
+ * shapes the same width and the gaps between them equal. Like the other pictures its colours come from the app's
+ * colour scheme. The shapes are filled, not clipped to, so their edges stay smooth on every device.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShortcutsWidgetPicture(modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    val diamond = RoundedDiamond.toShape()
+    val cookie = MaterialShapes.Cookie9Sided.toShape()
+    Row(modifier.size(131.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).fillMaxHeight().background(c.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.sci_lucide_flashlight), null, Modifier.size(30.dp), tint = c.primary)
+        }
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.fillMaxWidth().weight(1f).background(c.tertiary, diamond), contentAlignment = Alignment.Center) {
+                WaveformIcon(c.onTertiary, Modifier.size(24.dp))
+            }
+            Box(Modifier.fillMaxWidth().weight(1f).background(c.primary, cookie), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.sci_lucide_qr_code), null, Modifier.size(26.dp), tint = c.onPrimary)
+            }
+        }
+    }
+}
+
+/** A sound wave: five round bars, tallest in the middle. */
+@Composable
+private fun WaveformIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val heights = floatArrayOf(0.35f, 0.7f, 1f, 0.55f, 0.3f)
+        val bar = size.width / 9f // five bars and four gaps as wide as a bar
+        heights.forEachIndexed { i, h ->
+            val x = i * 2 * bar + bar / 2f
+            val half = size.height * h / 2f - bar / 2f
+            drawLine(color, Offset(x, size.height / 2f - half), Offset(x, size.height / 2f + half), strokeWidth = bar, cap = StrokeCap.Round)
+        }
     }
 }
 
@@ -340,13 +402,28 @@ private fun duotone(dark: Color, light: Color): ColorFilter {
  * launcher to add it to the home screen.
  */
 @Composable
-internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit) {
+internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFolder: (FolderKind) -> Unit = {}) {
     val context = LocalContext.current
     Box(Modifier.pageItem(0)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.tool_back), contentDescription = "Back") }
-            Text(if (kind === SavingsKind) "Goals" else kind.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp))
+            Text(if (kind === SavingsKind) "Goals" else if (kind === com.captechomar.widgets.widgets.ShortcutsKind) "Shortcuts" else kind.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp))
         }
+    }
+    if (kind === com.captechomar.widgets.widgets.ShortcutsKind) {
+        // the Shortcuts page: the folders two to a line (each asks for its apps first), the Shortcuts Bar wide below them
+        com.captechomar.widgets.widgets.WidgetKinds.folders.chunked(2).forEachIndexed { n, pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEachIndexed { m, folder -> FolderCard(folder, Modifier.weight(1f).pageItem(1 + n * 2 + m)) { onPickFolder(folder) } }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        ShortcutsBarCard(kind, Modifier.pageItem(1 + com.captechomar.widgets.widgets.WidgetKinds.folders.size)) {
+            val awm = android.appwidget.AppWidgetManager.getInstance(context)
+            if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, kind.providerClass), null, null)
+            else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
+        }
+        return
     }
     // the watch and earbuds shapes are squares: they sit side by side on one row, the others get a card each
     val rows = ArrayList<List<WidgetVariant>>()
