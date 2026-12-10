@@ -626,7 +626,7 @@ private fun PixelTomato(lit: Int, half: Boolean, modifier: Modifier = Modifier) 
                 when (ch) {
                     'L' -> { dim = rgb(20, 42, 26); on = rgb(67, 142, 89) }
                     'l' -> { dim = rgb(11, 35, 18); on = rgb(35, 119, 59) }
-                    'W' -> { dim = rgb(75, 75, 75); on = rgb(75, 75, 75) }
+                    'W' -> { dim = rgb(75, 75, 75); on = rgb(235, 235, 235) }
                     else -> { dim = if (k >= SHADE_FROM[r]) rgb(67, 22, 19) else rgb(74, 29, 26); on = bright(dim, 3.1f) }
                 }
                 val color = when {
@@ -699,6 +699,38 @@ private fun RunPage(dim: Boolean, onDim: () -> Unit) {
 
     Box(Modifier.fillMaxSize().clickableNoRipple { chrome = !chrome }) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (maxWidth > maxHeight) {
+                // landscape: the tomato on the left, the time and the date on the right
+                val dc = min(maxHeight.value / 20f, maxWidth.value * 0.9f / 46f).dp
+                val u = dc / 0.0275f
+                val btn = u * 0.1f
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PixelTomato(lit, half, Modifier.size(dc * 16))
+                    Spacer(Modifier.width(dc * 5))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            PixelText("%02d".format(mm), dc, BIG, Ink)
+                            Box(Modifier.width(dc * 5).height(dc * 5)) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    val c = dc.toPx()
+                                    val gap = c * 0.05f
+                                    listOf(1, 3).forEach { k -> drawRect(Ink, Offset(2 * c + gap, k * c + gap), Size(c - 2 * gap, c - 2 * gap)) }
+                                }
+                            }
+                            PixelText("%02d".format(ss), dc, BIG, Ink)
+                        }
+                        Row(Modifier.height(btn).padding(top = 0.dp), horizontalArrangement = Arrangement.spacedBy(dc * 3)) {
+                            if (chrome) {
+                                RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) }
+                                RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) }
+                            }
+                        }
+                        Spacer(Modifier.height(dc * 1.5f))
+                        DatePill(u, dateText)
+                    }
+                }
+                return@BoxWithConstraints
+            }
             val u = min(maxWidth.value, maxHeight.value / 1.25f).dp
             val dc = u * 0.0275f
             val btn = u * 0.1f

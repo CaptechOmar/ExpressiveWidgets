@@ -46,12 +46,13 @@ fun FolderConfigPanel(widgetId: Int, kind: FolderKind, saveLabel: String, onSave
         }
         Section("Apps") {
             Text(
-                "The first ${kind.shape.capacity} show in the widget. Tap its four dots to see them all.",
+                "The first ${kind.shape.capacity} show in the widget, in this order. Tap its four dots to see them all.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            cfg.folder.apps.forEach { pkg ->
+            cfg.folder.apps.forEachIndexed { i, pkg ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(remember(pkg) { MonoIcons.label(context, pkg) }, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    MoveButtons(i, cfg.folder.apps.size) { from, to -> cfg = cfg.copy(folder = FolderConfig(cfg.folder.apps.moved(from, to))) }
                     TextButton(onClick = { cfg = cfg.copy(folder = FolderConfig(cfg.folder.apps - pkg)) }) { Text("Remove") }
                 }
             }

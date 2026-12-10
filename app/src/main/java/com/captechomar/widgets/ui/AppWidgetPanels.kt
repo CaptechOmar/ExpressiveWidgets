@@ -110,7 +110,7 @@ fun AppsBarConfigPanel(widgetId: Int, kind: AppsBarKind, saveLabel: String, onSa
                 "Every app is its own icon. They share the widget's space evenly: the more apps, the smaller each one.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            apps.forEach { pkg ->
+            apps.forEachIndexed { i, pkg ->
                 val shape = BarShapes.byId(cfg.barShapes[pkg])
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(
@@ -121,6 +121,7 @@ fun AppsBarConfigPanel(widgetId: Int, kind: AppsBarKind, saveLabel: String, onSa
                         Text(remember(pkg) { MonoIcons.label(context, pkg) }, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                         Text(shape.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    MoveButtons(i, apps.size) { from, to -> cfg = kind.withApps(cfg, apps.moved(from, to)) }
                     TextButton(onClick = {
                         cfg = kind.withApps(cfg, apps - pkg).copy(barShapes = cfg.barShapes - pkg)
                     }) { Text("Remove") }
