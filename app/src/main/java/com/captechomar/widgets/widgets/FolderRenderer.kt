@@ -111,7 +111,8 @@ object FolderRenderer {
             canvas.drawText("choose apps", box.centerX(), y + paint.textSize * 0.6f, paint)
         } else {
             // the four dots that open the whole folder
-            paint.color = col.fill
+            // Material You keeps its own dot colour; every other palette uses the savings widget's emoji tile colour
+            paint.color = if (Palettes.isMaterialYou(context, cfg.palette)) col.fill else col.accent
             for (dx in intArrayOf(-1, 1)) for (dy in intArrayOf(-1, 1)) {
                 canvas.drawCircle(p.dots.centerX() + dx * p.dotOffset, p.dots.centerY() + dy * p.dotOffset, p.dotRadius, paint)
             }

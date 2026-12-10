@@ -23,9 +23,12 @@ import com.captechomar.widgets.ui.WidgetConfigActivity
  */
 abstract class FolderKind(
     override val providerClass: Class<*>, val shape: FolderShape, override val title: String, override val description: String,
-) : WidgetKind {
+) : AppPickKind {
     override val iconRes = R.drawable.kind_shortcuts
     override val layoutRes = R.layout.widget_folder
+    override val maxApps = Int.MAX_VALUE
+    override fun appsOf(cfg: WidgetConfig) = cfg.folder.apps
+    override fun withApps(cfg: WidgetConfig, apps: List<String>) = cfg.copy(folder = com.captechomar.widgets.data.FolderConfig(apps))
     override val defaultConfig = WidgetConfig(roundness = 1f)
 
     /** The folder's apps that are still installed. */
@@ -95,7 +98,7 @@ object FolderWidgets {
     private const val PENDING_MS = 2 * 60 * 1000L
 
     /** Asks the launcher to place a folder widget; once it is there it gets [apps]. */
-    fun requestAdd(context: Context, kind: FolderKind, apps: List<String>) {
+    fun requestAdd(context: Context, kind: AppPickKind, apps: List<String>) {
         val awm = AppWidgetManager.getInstance(context)
         if (!awm.isRequestPinAppWidgetSupported) {
             Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", Toast.LENGTH_LONG).show()
@@ -115,7 +118,7 @@ object FolderWidgets {
     }
 
     /** The apps picked in the app for a widget that was just asked for, once; null when there are none or they are old. */
-    fun takePending(context: Context, kind: FolderKind): List<String>? {
+    fun takePending(context: Context, kind: AppPickKind): List<String>? {
         val sp = context.applicationContext.getSharedPreferences(PENDING, Context.MODE_PRIVATE)
         val key = kind.providerClass.name
         val json = sp.getString(key, null)
@@ -131,13 +134,13 @@ object FolderWidgets {
     }
 
     /** The launcher placed a folder asked for with [requestAdd]: give it the apps that were picked. */
-    fun onAdded(context: Context, kind: FolderKind, intent: Intent) {
+    fun onAdded(context: Context, kind: AppPickKind, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val apps = intent.getStringArrayExtra(EXTRA_APPS)?.toList() ?: return
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
         takePending(context, kind)
         val base = WidgetPrefs.load(context, id, kind.defaultConfig)
-        WidgetPrefs.save(context, id, base.copy(folder = com.captechomar.widgets.data.FolderConfig(apps.distinct())))
+        WidgetPrefs.save(context, id, kind.withApps(base, apps.distinct()))
         WidgetUpdater.update(context, kind, id)
     }
 }

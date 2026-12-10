@@ -188,6 +188,30 @@
                 android:resource="@xml/folder_flower_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".widgets.AppShortcutWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_app_shortcut_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_shortcut_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.AppsBarWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_apps_bar_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/apps_bar_widget_info" />
+        </receiver>
+
         <activity
             android:name=".ui.FolderPopupActivity"
             android:exported="false"

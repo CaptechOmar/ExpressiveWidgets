@@ -25,7 +25,7 @@ abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvi
         // a widget added from a shape picker page starts with the settings of the shape that was tapped
         if (intent.action == WidgetVariants.ACTION_VARIANT_ADDED) WidgetVariants.onAdded(context, kind, intent)
         // a folder added from the app starts with the apps that were picked first
-        if (intent.action == FolderWidgets.ACTION_ADDED && kind is FolderKind) FolderWidgets.onAdded(context, kind, intent)
+        if (intent.action == FolderWidgets.ACTION_ADDED && kind is AppPickKind) FolderWidgets.onAdded(context, kind, intent)
     }
 
     override fun onEnabled(context: Context) {

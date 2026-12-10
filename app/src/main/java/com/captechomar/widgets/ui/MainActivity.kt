@@ -298,7 +298,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
     // which widget's picker page is open (an index into WidgetKinds.all), or -1 for none
     var picker by rememberSaveable { mutableIntStateOf(-1) }
     // the folder widget whose apps are being picked, before it is added
-    var folderPicking by remember { mutableStateOf<FolderKind?>(null) }
+    var folderPicking by remember { mutableStateOf<com.captechomar.widgets.widgets.AppPickKind?>(null) }
     val context = LocalContext.current
     var closing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -358,7 +358,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                     kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
                     kind === ShortcutsKind -> ShortcutsCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
                     // the folders are on the Shortcuts page
-                    kind is FolderKind -> Unit
+                    kind is com.captechomar.widgets.widgets.AppPickKind -> Unit
                     else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(slot++))
                 }
             }
@@ -393,7 +393,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
         }
         folderPicking?.let { kind ->
             AppPickerDialog(
-                title = kind.title, confirmLabel = "Add widget",
+                title = kind.title, confirmLabel = "Add widget", single = kind.maxApps == 1,
                 onConfirm = { apps ->
                     folderPicking = null
                     FolderWidgets.requestAdd(context, kind, apps)

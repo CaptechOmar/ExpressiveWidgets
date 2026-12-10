@@ -188,7 +188,7 @@ object MusicKind : WidgetKind {
 object WidgetKinds {
     val all: List<WidgetKind> = listOf(
         BatteryKind, MusicKind, SavingsKind, WeatherKind, DrawingKind, ShortcutsKind, CounterKind,
-        FolderTriangleKind, FolderSquareKind, FolderFlowerKind,
+        FolderTriangleKind, FolderSquareKind, FolderFlowerKind, AppShortcutKind, AppsBarKind,
     )
 
     /** The folder widgets: the Widgets tab shows them two to a line. */

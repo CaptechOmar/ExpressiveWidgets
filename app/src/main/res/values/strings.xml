@@ -23,6 +23,10 @@
     <string name="widget_folder_square_desc">Your apps in a rounded square, with their themed icons</string>
     <string name="widget_folder_flower_name">Folder flower</string>
     <string name="widget_folder_flower_desc">Your apps on a flower, with their themed icons</string>
+    <string name="widget_app_shortcut_name">App shortcut</string>
+    <string name="widget_app_shortcut_desc">One app as a shape that stretches to any size</string>
+    <string name="widget_apps_bar_name">Apps bar</string>
+    <string name="widget_apps_bar_desc">Any number of apps, each on a shape you choose</string>
     <string name="widget_drawing_name">Drawing</string>
     <string name="widget_drawing_desc">A canvas to doodle on. Tap it to draw</string>
     <string name="savings_quick_adjust">Adjust saved amount</string>

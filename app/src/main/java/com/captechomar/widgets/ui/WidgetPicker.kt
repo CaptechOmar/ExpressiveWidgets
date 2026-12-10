@@ -164,6 +164,48 @@ internal fun FolderCard(kind: FolderKind, modifier: Modifier = Modifier, onClick
     }
 }
 
+/** The App shortcut card: a pill, the shape the widget has before it is resized. */
+@Composable
+internal fun AppShortcutCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val appColors = rememberAppColors()
+    val kind = com.captechomar.widgets.widgets.AppShortcutKind
+    val bitmap = remember(appColors) {
+        kind.render(context, kind.defaultConfig.copy(palette = Palettes.APP), 480, 300, null, R.drawable.sci_lucide_camera)
+    }
+    Surface(modifier.clip(RoundedCornerShape(28.dp)).clickable(onClick = onClick), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(kind.title, style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                Image(bitmap.asImageBitmap(), contentDescription = "${kind.title} widget", modifier = Modifier.fillMaxWidth().aspectRatio(480f / 300f))
+            }
+        }
+    }
+}
+
+/** The Apps bar card, a wide one: a picture of a bar with a different shape behind each app. */
+@Composable
+internal fun AppsBarCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val appColors = rememberAppColors()
+    val kind = com.captechomar.widgets.widgets.AppsBarKind
+    val w = 960
+    val h = 290
+    val bitmap = remember(appColors) {
+        val icons = listOf(R.drawable.sci_lucide_phone, R.drawable.sci_lucide_camera, R.drawable.sci_lucide_mail, R.drawable.sci_lucide_music, R.drawable.sci_lucide_calendar)
+        val shapes = listOf("cookie6", "circle", "clover4", "pill", "soft_burst")
+        val cfg = kind.defaultConfig.copy(palette = Palettes.APP, barShapes = icons.indices.associate { "s$it" to shapes[it] })
+        kind.render(context, cfg, w, h, icons.mapIndexed { i, r -> "s$i" to (r as Int?) })
+    }
+    Container(modifier.clip(RoundedCornerShape(28.dp)).clickable(onClick = onClick)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(kind.title, style = MaterialTheme.typography.titleLarge)
+            Text(kind.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Image(bitmap.asImageBitmap(), contentDescription = "${kind.title} widget", modifier = Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h))
+    }
+}
+
 /**
  * The Shortcuts Bar card, a wide one of its own: a picture of the bar in the shape it has on the home screen (the
  * widget's own renderer, at the same proportions as the preview in its settings). Tapping it adds the widget.
@@ -402,7 +444,7 @@ private fun duotone(dark: Color, light: Color): ColorFilter {
  * launcher to add it to the home screen.
  */
 @Composable
-internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFolder: (FolderKind) -> Unit = {}) {
+internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFolder: (com.captechomar.widgets.widgets.AppPickKind) -> Unit = {}) {
     val context = LocalContext.current
     Box(Modifier.pageItem(0)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -412,17 +454,20 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
     }
     if (kind === com.captechomar.widgets.widgets.ShortcutsKind) {
         // the Shortcuts page: the folders two to a line (each asks for its apps first), the Shortcuts Bar wide below them
-        com.captechomar.widgets.widgets.WidgetKinds.folders.chunked(2).forEachIndexed { n, pair ->
+        val folders = com.captechomar.widgets.widgets.WidgetKinds.folders
+        folders.chunked(2).forEachIndexed { n, pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEachIndexed { m, folder -> FolderCard(folder, Modifier.weight(1f).pageItem(1 + n * 2 + m)) { onPickFolder(folder) } }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                // the App shortcut sits next to the last folder when that one is alone on its line
+                if (pair.size == 1) AppShortcutCard(Modifier.weight(1f).pageItem(1 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppShortcutKind) }
             }
         }
-        ShortcutsBarCard(kind, Modifier.pageItem(1 + com.captechomar.widgets.widgets.WidgetKinds.folders.size)) {
+        ShortcutsBarCard(kind, Modifier.pageItem(2 + folders.size)) {
             val awm = android.appwidget.AppWidgetManager.getInstance(context)
             if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, kind.providerClass), null, null)
             else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
         }
+        AppsBarCard(Modifier.pageItem(3 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppsBarKind) }
         return
     }
     // the watch and earbuds shapes are squares: they sit side by side on one row, the others get a card each

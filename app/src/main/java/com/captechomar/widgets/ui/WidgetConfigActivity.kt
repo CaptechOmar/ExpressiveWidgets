@@ -44,11 +44,11 @@ class WidgetConfigActivity : ComponentActivity() {
             AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.className
         ) ?: BatteryKind
         // a folder added from the app already has its apps (picked before it was placed): no second question
-        if (kind is FolderKind) {
+        if (kind is com.captechomar.widgets.widgets.AppPickKind) {
             val cfg = com.captechomar.widgets.data.WidgetPrefs.load(this, widgetId, kind.defaultConfig)
-            val picked = if (cfg.folder.apps.isEmpty()) com.captechomar.widgets.widgets.FolderWidgets.takePending(this, kind) else null
+            val picked = if (kind.appsOf(cfg).isEmpty()) com.captechomar.widgets.widgets.FolderWidgets.takePending(this, kind) else null
             if (picked != null) {
-                com.captechomar.widgets.data.WidgetPrefs.save(this, widgetId, cfg.copy(folder = com.captechomar.widgets.data.FolderConfig(picked)))
+                com.captechomar.widgets.data.WidgetPrefs.save(this, widgetId, kind.withApps(cfg, picked))
                 WidgetUpdater.update(applicationContext, kind, widgetId)
                 setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                 finish()
@@ -75,6 +75,8 @@ class WidgetConfigActivity : ComponentActivity() {
                         else if (kind === DrawingKind) DrawingConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === ShortcutsKind) ShortcutsConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind is FolderKind) FolderConfigPanel(widgetId, kind, "Done", onSaved)
+                        else if (kind === com.captechomar.widgets.widgets.AppShortcutKind) AppShortcutConfigPanel(widgetId, kind, "Done", onSaved)
+                        else if (kind === com.captechomar.widgets.widgets.AppsBarKind) AppsBarConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === WeatherKind) WeatherConfigPanel(widgetId, kind, "Done", onSaved)
                         else ConfigPanel(widgetId = widgetId, kind = kind, saveLabel = "Done", onSaved = onSaved)
                     }

@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun AppPickerDialog(
-    title: String, confirmLabel: String, initial: List<String> = emptyList(),
+    title: String, confirmLabel: String, initial: List<String> = emptyList(), single: Boolean = false,
     onConfirm: (List<String>) -> Unit, onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -61,7 +61,7 @@ fun AppPickerDialog(
         ) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall)
-                Text("Choose the apps for this widget.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (single) "Choose the app for this widget." else "Choose the apps for this widget.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
                     label = { Text("Search apps") }, modifier = Modifier.fillMaxWidth(),
@@ -74,7 +74,11 @@ fun AppPickerDialog(
                         LazyColumn(Modifier.fillMaxSize()) {
                             items(shown, key = { it.pkg }) { app ->
                                 val on = app.pkg in selected
-                                val toggle = { if (on) selected.remove(app.pkg) else selected.add(app.pkg); Unit }
+                                val toggle = {
+                                    if (single) onConfirm(listOf(app.pkg))
+                                    else if (on) selected.remove(app.pkg) else selected.add(app.pkg)
+                                    Unit
+                                }
                                 Row(
                                     Modifier.fillMaxWidth().clickable(onClick = toggle).padding(vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -92,7 +96,7 @@ fun AppPickerDialog(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onDismiss) { Text("Cancel") }
-                    Button(onClick = { onConfirm(selected.toList()) }, enabled = selected.isNotEmpty()) {
+                    if (!single) Button(onClick = { onConfirm(selected.toList()) }, enabled = selected.isNotEmpty()) {
                         Text(if (selected.isEmpty()) confirmLabel else "$confirmLabel (${selected.size})")
                     }
                 }

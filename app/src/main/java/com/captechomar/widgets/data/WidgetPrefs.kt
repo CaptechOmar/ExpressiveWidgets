@@ -34,6 +34,8 @@ data class WidgetConfig(
     val shortcuts: ShortcutsConfig = ShortcutsConfig(),
     /** Apps of a folder widget. */
     val folder: FolderConfig = FolderConfig(),
+    /** Apps bar: the background shape (a [BarShapes] id) of each app, by package name. */
+    val barShapes: Map<String, String> = emptyMap(),
     val tapActions: Map<String, TapAction> = emptyMap(),
     /** True once the devices were picked by hand. Until then an empty list means the automatic pick. */
     val manualDevices: Boolean = false,
@@ -53,6 +55,13 @@ const val FIT_UNIFORM = "uniform"
 object WidgetPrefs {
     private fun sp(context: Context) =
         context.applicationContext.getSharedPreferences("widget_config", Context.MODE_PRIVATE)
+
+    private fun readShapes(json: String?): Map<String, String> = try {
+        val o = JSONObject(json ?: "{}")
+        o.keys().asSequence().associateWith { o.getString(it) }
+    } catch (_: Throwable) {
+        emptyMap()
+    }
 
     /** Reads the device list, falling back to the single device that older versions saved. */
     private fun readDevices(sp: SharedPreferences, widgetId: Int): List<String> {
@@ -106,6 +115,7 @@ object WidgetPrefs {
             weather = WeatherConfig.fromJson(sp.getString("${widgetId}_weather", null)),
             shortcuts = ShortcutsConfig.fromJson(sp.getString("${widgetId}_shortcuts", null)),
             folder = FolderConfig.fromJson(sp.getString("${widgetId}_folder", null)),
+            barShapes = readShapes(sp.getString("${widgetId}_barshapes", null)),
             tapActions = readActions(sp, widgetId),
             manualDevices = sp.getBoolean("${widgetId}_manual", false),
             deviceOrder = readList(sp, "${widgetId}_order"),
@@ -129,6 +139,7 @@ object WidgetPrefs {
             .putString("${widgetId}_weather", cfg.weather.toJson())
             .putString("${widgetId}_shortcuts", cfg.shortcuts.toJson())
             .putString("${widgetId}_folder", cfg.folder.toJson())
+            .putString("${widgetId}_barshapes", JSONObject(cfg.barShapes as Map<*, *>).toString())
         val actions = JSONObject()
         cfg.tapActions.filterValues { it.type != TapAction.Type.DEFAULT }.forEach { (k, v) -> actions.put(k, v.toJson()) }
         e.putString("${widgetId}_actions", actions.toString())
@@ -151,6 +162,7 @@ object WidgetPrefs {
         sp(context).edit()
             .remove("${widgetId}_shortcuts")
             .remove("${widgetId}_folder")
+            .remove("${widgetId}_barshapes")
             .remove("${widgetId}_palette")
             .remove("${widgetId}_roundness")
             .remove("${widgetId}_device")
