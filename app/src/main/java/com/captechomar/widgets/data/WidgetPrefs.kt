@@ -32,6 +32,8 @@ data class WidgetConfig(
     val weather: WeatherConfig = WeatherConfig(),
     /** Tiles of the shortcuts widget. */
     val shortcuts: ShortcutsConfig = ShortcutsConfig(),
+    /** Apps of a folder widget. */
+    val folder: FolderConfig = FolderConfig(),
     val tapActions: Map<String, TapAction> = emptyMap(),
     /** True once the devices were picked by hand. Until then an empty list means the automatic pick. */
     val manualDevices: Boolean = false,
@@ -103,6 +105,7 @@ object WidgetPrefs {
             counter = CounterConfig.fromJson(sp.getString("${widgetId}_counter", null)),
             weather = WeatherConfig.fromJson(sp.getString("${widgetId}_weather", null)),
             shortcuts = ShortcutsConfig.fromJson(sp.getString("${widgetId}_shortcuts", null)),
+            folder = FolderConfig.fromJson(sp.getString("${widgetId}_folder", null)),
             tapActions = readActions(sp, widgetId),
             manualDevices = sp.getBoolean("${widgetId}_manual", false),
             deviceOrder = readList(sp, "${widgetId}_order"),
@@ -125,6 +128,7 @@ object WidgetPrefs {
             .putString("${widgetId}_counter", cfg.counter.toJson())
             .putString("${widgetId}_weather", cfg.weather.toJson())
             .putString("${widgetId}_shortcuts", cfg.shortcuts.toJson())
+            .putString("${widgetId}_folder", cfg.folder.toJson())
         val actions = JSONObject()
         cfg.tapActions.filterValues { it.type != TapAction.Type.DEFAULT }.forEach { (k, v) -> actions.put(k, v.toJson()) }
         e.putString("${widgetId}_actions", actions.toString())
@@ -146,6 +150,7 @@ object WidgetPrefs {
         ShortcutsConfig.fromJson(sp(context).getString("${widgetId}_shortcuts", null)).items.forEach { ShortcutFiles.delete(context, it.icon) }
         sp(context).edit()
             .remove("${widgetId}_shortcuts")
+            .remove("${widgetId}_folder")
             .remove("${widgetId}_palette")
             .remove("${widgetId}_roundness")
             .remove("${widgetId}_device")

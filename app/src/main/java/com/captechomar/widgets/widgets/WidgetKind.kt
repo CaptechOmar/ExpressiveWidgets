@@ -186,7 +186,13 @@ object MusicKind : WidgetKind {
 }
 
 object WidgetKinds {
-    val all: List<WidgetKind> = listOf(BatteryKind, MusicKind, SavingsKind, WeatherKind, DrawingKind, ShortcutsKind, CounterKind)
+    val all: List<WidgetKind> = listOf(
+        BatteryKind, MusicKind, SavingsKind, WeatherKind, DrawingKind, ShortcutsKind, CounterKind,
+        FolderTriangleKind, FolderSquareKind, FolderFlowerKind,
+    )
+
+    /** The folder widgets: the Widgets tab shows them two to a line. */
+    val folders: List<FolderKind> = listOf(FolderTriangleKind, FolderSquareKind, FolderFlowerKind)
 
     /** Widgets that are offered on another widget's picker page instead of having a card of their own. */
     val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind)
@@ -361,7 +367,7 @@ internal fun openable(context: Context, intent: Intent): Intent {
 object ShortcutsKind : WidgetKind {
     override val providerClass: Class<*> = ShortcutsWidgetProvider::class.java
     override val iconRes = R.drawable.kind_shortcuts
-    override val title = "Shortcuts"
+    override val title = "Shortcuts Bar"
     override val description = "A row of icons that open an app, a shortcut or a screen."
     override val layoutRes = R.layout.widget_shortcuts
     override val defaultConfig = WidgetConfig(roundness = 1f)

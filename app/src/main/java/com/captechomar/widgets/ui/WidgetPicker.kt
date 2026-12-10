@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -55,6 +56,8 @@ import androidx.graphics.shapes.RoundedPolygon
 import com.captechomar.widgets.R
 import com.captechomar.widgets.widgets.CounterKind
 import com.captechomar.widgets.widgets.DrawingKind
+import com.captechomar.widgets.widgets.FolderKind
+import com.captechomar.widgets.widgets.FolderRenderer
 import com.captechomar.widgets.widgets.Palettes
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.WidgetKind
@@ -136,12 +139,50 @@ internal fun WeatherCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, 
         WeatherWidgetPicture(Modifier.size(112.dp))
     }
 
-/** The Shortcuts card: a picture of the shortcuts widget. */
+/** What the folder cards' pictures show: built-in icons, so they look the same whatever apps are installed. */
+private val FOLDER_SAMPLE = listOf(
+    R.drawable.sci_lucide_phone, R.drawable.sci_lucide_camera, R.drawable.sci_lucide_mail, R.drawable.sci_lucide_music,
+    R.drawable.sci_lucide_calendar, R.drawable.sci_lucide_globe, R.drawable.sci_lucide_map_pin, R.drawable.sci_lucide_clock,
+).map { FolderRenderer.Entry(iconRes = it) }
+
+/**
+ * A card for one of the folder widgets, made to sit two to a line: its name over a picture of the widget. Tapping it
+ * asks which apps go in the folder, then puts the widget on the home screen.
+ */
 @Composable
-internal fun ShortcutsCard(kind: WidgetKind, index: Int, polygon: RoundedPolygon, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    PictureCard(kind, index, polygon, modifier, alignToIcon = true, onClick = onClick) {
-        ShortcutsWidgetPicture()
+internal fun FolderCard(kind: FolderKind, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val appColors = rememberAppColors()
+    val bitmap = remember(kind, appColors) {
+        FolderRenderer.render(context, kind.shape, kind.defaultConfig.copy(palette = Palettes.APP), 480, 480, FOLDER_SAMPLE)
     }
+    Surface(modifier.clip(RoundedCornerShape(28.dp)).clickable(onClick = onClick), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(kind.title, style = MaterialTheme.typography.titleMedium)
+            Image(bitmap.asImageBitmap(), contentDescription = "${kind.title} widget", modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+        }
+    }
+}
+
+/**
+ * The Shortcuts Bar card, a wide one of its own: a picture of the bar in the shape it has on the home screen (the
+ * widget's own renderer, at the same proportions as the preview in its settings). Tapping it adds the widget.
+ */
+@Composable
+internal fun ShortcutsBarCard(kind: WidgetKind, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val appColors = rememberAppColors()
+    val w = 960
+    val h = w * 290 / 960
+    val bitmap = remember(kind, appColors) { kind.render(context, kind.defaultConfig.copy(palette = Palettes.APP), w, h) }
+    Container(modifier.clip(RoundedCornerShape(28.dp)).clickable(onClick = onClick)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(kind.title, style = MaterialTheme.typography.titleLarge)
+            Text(kind.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Image(bitmap.asImageBitmap(), contentDescription = "${kind.title} widget", modifier = Modifier.fillMaxWidth().aspectRatio(w.toFloat() / h))
+    }
+}
 
 /** The Drawing card: a picture of the drawing widget. */
 @Composable
@@ -213,61 +254,6 @@ private fun WeatherWidgetPicture(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(R.drawable.wn_pcloudy1), contentDescription = null, modifier = Modifier.size(62.dp))
-    }
-}
-
-/**
- * A square turned on its corner with big round corners, like the shape behind the waveform in the reference picture
- * (the built-in diamond is taller than wide and would be squeezed).
- */
-private val RoundedDiamond: RoundedPolygon by lazy {
-    // The shape is drawn into the unit square (0..1), so it is built there: with a half-diagonal of 0.6066 and a corner
-    // radius of 0.2574 (30 % of a side) the rounded tips just touch the edges of the square.
-    val a = 0.6066f
-    RoundedPolygon(
-        floatArrayOf(0.5f, 0.5f - a, 0.5f + a, 0.5f, 0.5f, 0.5f + a, 0.5f - a, 0.5f),
-        CornerRounding(0.2574f), centerX = 0.5f, centerY = 0.5f,
-    )
-}
-
-/**
- * A picture of the shortcuts widget, in the proportions of the reference picture: a square with a full-height pill
- * on the left and a soft diamond with a sound wave over a scalloped circle with the QR code on the right, the three
- * shapes the same width and the gaps between them equal. Like the other pictures its colours come from the app's
- * colour scheme. The shapes are filled, not clipped to, so their edges stay smooth on every device.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ShortcutsWidgetPicture(modifier: Modifier = Modifier) {
-    val c = MaterialTheme.colorScheme
-    val diamond = RoundedDiamond.toShape()
-    val cookie = MaterialShapes.Cookie9Sided.toShape()
-    Row(modifier.size(131.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.weight(1f).fillMaxHeight().background(c.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.sci_lucide_flashlight), null, Modifier.size(30.dp), tint = c.primary)
-        }
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.fillMaxWidth().weight(1f).background(c.tertiary, diamond), contentAlignment = Alignment.Center) {
-                WaveformIcon(c.onTertiary, Modifier.size(24.dp))
-            }
-            Box(Modifier.fillMaxWidth().weight(1f).background(c.primary, cookie), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.sci_lucide_qr_code), null, Modifier.size(26.dp), tint = c.onPrimary)
-            }
-        }
-    }
-}
-
-/** A sound wave: five round bars, tallest in the middle. */
-@Composable
-private fun WaveformIcon(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val heights = floatArrayOf(0.35f, 0.7f, 1f, 0.55f, 0.3f)
-        val bar = size.width / 9f // five bars and four gaps as wide as a bar
-        heights.forEachIndexed { i, h ->
-            val x = i * 2 * bar + bar / 2f
-            val half = size.height * h / 2f - bar / 2f
-            drawLine(color, Offset(x, size.height / 2f - half), Offset(x, size.height / 2f + half), strokeWidth = bar, cap = StrokeCap.Round)
-        }
     }
 }
 

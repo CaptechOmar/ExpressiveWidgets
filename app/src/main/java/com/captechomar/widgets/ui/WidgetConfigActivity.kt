@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.captechomar.widgets.widgets.BatteryKind
 import com.captechomar.widgets.widgets.CounterKind
 import com.captechomar.widgets.widgets.DrawingKind
+import com.captechomar.widgets.widgets.FolderKind
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.ShortcutsKind
 import com.captechomar.widgets.widgets.WeatherKind
@@ -61,6 +62,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         else if (kind === CounterKind) CounterConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === DrawingKind) DrawingConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === ShortcutsKind) ShortcutsConfigPanel(widgetId, kind, "Done", onSaved)
+                        else if (kind is FolderKind) FolderConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === WeatherKind) WeatherConfigPanel(widgetId, kind, "Done", onSaved)
                         else ConfigPanel(widgetId = widgetId, kind = kind, saveLabel = "Done", onSaved = onSaved)
                     }

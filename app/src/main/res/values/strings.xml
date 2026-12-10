@@ -15,8 +15,14 @@
     <string name="widget_counter_desc">Count down to a date or up from one, in days, months or a live timer</string>
     <string name="widget_weather_name">Weather</string>
     <string name="widget_weather_desc">The time, current weather, humidity and wind for your city</string>
-    <string name="widget_shortcuts_name">Shortcuts</string>
+    <string name="widget_shortcuts_name">Shortcuts Bar</string>
     <string name="widget_shortcuts_desc">A row of icons that open apps, shortcuts or screens.</string>
+    <string name="widget_folder_triangle_name">Folder triangle</string>
+    <string name="widget_folder_triangle_desc">Your apps in a soft triangle, with their themed icons</string>
+    <string name="widget_folder_square_name">Folder square</string>
+    <string name="widget_folder_square_desc">Your apps in a rounded square, with their themed icons</string>
+    <string name="widget_folder_flower_name">Folder flower</string>
+    <string name="widget_folder_flower_desc">Your apps on a flower, with their themed icons</string>
     <string name="widget_drawing_name">Drawing</string>
     <string name="widget_drawing_desc">A canvas to doodle on. Tap it to draw</string>
     <string name="savings_quick_adjust">Adjust saved amount</string>

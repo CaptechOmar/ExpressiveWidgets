@@ -37,7 +37,6 @@ object WidgetVariants {
         CounterKind -> counter
         DrawingKind -> drawing
         WeatherKind -> weather
-        ShortcutsKind -> shortcuts
         else -> emptyList()
     }
 
@@ -84,15 +83,6 @@ object WidgetVariants {
             variant("rounded", "Rounded", "Softer corners.", base.copy(roundness = 0.6f)),
             variant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f)),
             variant("square", "Square", "Sharp corners, like a weather card.", base.copy(roundness = 0f)),
-        )
-    }
-
-    private val shortcuts: List<WidgetVariant> = ShortcutsKind.defaultConfig.let { base ->
-        listOf(
-            WidgetVariant("round", "Round", "Round tiles, like the picture.", base),
-            WidgetVariant("rounded", "Rounded", "Softer tiles.", base.copy(roundness = 0.6f)),
-            WidgetVariant("soft", "Soft square", "Gently rounded tiles.", base.copy(roundness = 0.3f)),
-            WidgetVariant("square", "Square", "Sharp corners, like a row of keys.", base.copy(roundness = 0f)),
         )
     }
 
@@ -163,6 +153,7 @@ object WidgetVariants {
             SavingsKind, CounterKind -> ceil(width * 110f / 250f).toInt()
             DrawingKind, BatteryWatchKind, BatteryBudsKind -> width
             WeatherKind -> ceil(width * 110f / 250f).toInt()
+            ShortcutsKind -> ceil(width * 290f / 960f).toInt()
             else -> ceil(width * 56f / 250f).toInt()
         }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,6 +88,8 @@ import com.captechomar.widgets.widgets.DrawingKind
 import com.captechomar.widgets.widgets.CounterKind
 import com.captechomar.widgets.widgets.SavingsKind
 import com.captechomar.widgets.widgets.ShortcutsKind
+import com.captechomar.widgets.widgets.FolderKind
+import com.captechomar.widgets.widgets.FolderWidgets
 import com.captechomar.widgets.widgets.WeatherKind
 import com.captechomar.widgets.widgets.WidgetKind
 import com.captechomar.widgets.widgets.WidgetKinds
@@ -294,6 +297,9 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
 
     // which widget's picker page is open (an index into WidgetKinds.all), or -1 for none
     var picker by rememberSaveable { mutableIntStateOf(-1) }
+    // the folder widget whose apps are being picked, before it is added
+    var folderPicking by remember { mutableStateOf<FolderKind?>(null) }
+    val context = LocalContext.current
     var closing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val rootAnim = LocalPageAnim.current
@@ -338,21 +344,37 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                 .padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 20.dp + bottomPad),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // the position of each card from the top, for the page animation
+            var slot = 0
             WidgetKinds.all.forEachIndexed { i, kind ->
                 val shape = shapes[i % shapes.size]
                 when {
-                    kind === MusicKind -> MusicCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
-                    kind === BatteryKind -> BatteryCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
+                    kind === MusicKind -> MusicCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
+                    kind === BatteryKind -> BatteryCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
                     // the counter has no card of its own: it is on the page of the Goals (savings) card
-                    kind === SavingsKind -> SavingsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
+                    kind === SavingsKind -> SavingsCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
                     kind === CounterKind -> Unit
-                    kind === DrawingKind -> DrawingCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
-                    kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
-                    kind === ShortcutsKind -> ShortcutsCard(kind, i, shape, Modifier.pageItem(i)) { open(i) }
-                    else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(i))
+                    kind === DrawingKind -> DrawingCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
+                    kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
+                    // the folders and the Shortcuts Bar come after the other cards, below
+                    kind is FolderKind || kind === ShortcutsKind -> Unit
+                    else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(slot++))
                 }
             }
-            if (listBelow) WidgetList(refresh, firstSlot = WidgetKinds.all.size - 1)
+            // the folders, two to a line; each asks for its apps before it is added
+            WidgetKinds.folders.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { kind -> FolderCard(kind, Modifier.weight(1f).pageItem(slot++)) { folderPicking = kind } }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            // the Shortcuts Bar has a wide line of its own below them and is added as it is
+            ShortcutsBarCard(ShortcutsKind, Modifier.pageItem(slot++)) {
+                val awm = AppWidgetManager.getInstance(context)
+                if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(ComponentName(context, ShortcutsKind.providerClass), null, null)
+                else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            if (listBelow) WidgetList(refresh, firstSlot = slot)
         }
         if (picker >= 0) {
             Box(
@@ -380,6 +402,16 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                     }
                 }
             }
+        }
+        folderPicking?.let { kind ->
+            AppPickerDialog(
+                title = kind.title, confirmLabel = "Add widget",
+                onConfirm = { apps ->
+                    folderPicking = null
+                    FolderWidgets.requestAdd(context, kind, apps)
+                },
+                onDismiss = { folderPicking = null },
+            )
         }
     }
 }
