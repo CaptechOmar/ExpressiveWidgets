@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A tap target whose pressed highlight has the shape of the bitmap set on hit_shape (its alpha is the mask). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hit_button"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/hit_shape"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:duplicateParentState="true"
+        android:importantForAccessibility="no"
+        android:tint="@color/widget_shape_press"
+        android:tintMode="src_in" />
+</FrameLayout>

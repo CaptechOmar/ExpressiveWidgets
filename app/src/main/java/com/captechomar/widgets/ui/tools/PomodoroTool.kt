@@ -704,29 +704,31 @@ private fun RunPage(dim: Boolean, onDim: () -> Unit) {
                 val dc = min(maxHeight.value / 32f, maxWidth.value * 0.9f / 46f).dp
                 val u = dc / 0.0275f
                 val btn = u * 0.1f
+                // the room the date takes is left empty above too, so the tomato and the time are what sit in the middle
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(dc * 2.5f + btn))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PixelTomato(lit, half, Modifier.size(dc * 12.3f))
                     Spacer(Modifier.width(dc * 6))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PixelText("%02d".format(mm), dc, BIG, Ink)
-                            Box(Modifier.width(dc * 5).height(dc * 5)) {
-                                Canvas(Modifier.fillMaxSize()) {
-                                    val c = dc.toPx()
-                                    val gap = c * 0.05f
-                                    listOf(1, 3).forEach { k -> drawRect(Ink, Offset(2 * c + gap, k * c + gap), Size(c - 2 * gap, c - 2 * gap)) }
-                                }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PixelText("%02d".format(mm), dc, BIG, Ink)
+                        Box(Modifier.width(dc * 5).height(dc * 5)) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val c = dc.toPx()
+                                val gap = c * 0.05f
+                                listOf(1, 3).forEach { k -> drawRect(Ink, Offset(2 * c + gap, k * c + gap), Size(c - 2 * gap, c - 2 * gap)) }
                             }
-                            PixelText("%02d".format(ss), dc, BIG, Ink)
                         }
-                        Spacer(Modifier.height(dc * 2.5f))
-                        // the minute buttons sit beside the date while the controls show
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dc)) {
-                            Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) } }
-                            DatePill(u, dateText)
-                            Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) } }
-                        }
+                        PixelText("%02d".format(ss), dc, BIG, Ink)
                     }
+                }
+                Spacer(Modifier.height(dc * 2.5f))
+                // the minute buttons sit beside the date while the controls show
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dc), modifier = Modifier.offset(x = dc * 9.3f)) {
+                    Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) } }
+                    DatePill(u, dateText)
+                    Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) } }
+                }
                 }
                 return@BoxWithConstraints
             }

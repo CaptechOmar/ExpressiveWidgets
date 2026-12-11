@@ -127,6 +127,7 @@ object AppsBarKind : AppPickKind {
 
     /** Space between neighbouring icons as a fraction of an icon. */
     private const val MIN_GAP = 0.126f
+    private const val MASK_PX = 96
 
     fun layout(n: Int, w: Float, h: Float): Layout {
         if (n <= 0) return Layout(0f, emptyList())
@@ -209,8 +210,15 @@ object AppsBarKind : AppPickKind {
         val lay = layout(apps.size, widthDp, heightDp)
         apps.forEachIndexed { i, pkg ->
             val launch = MonoIcons.launchIntent(context, pkg) ?: return@forEachIndexed
-            val button = RemoteViews(context.packageName, R.layout.widget_hit_button)
-            button.setInt(R.id.hit_button, "setBackgroundResource", R.drawable.widget_press_round)
+            // the highlight while pressed has the shape of the app's background
+            val button = RemoteViews(context.packageName, R.layout.widget_hit_shape)
+            val mask = Bitmap.createBitmap(MASK_PX, MASK_PX, Bitmap.Config.ARGB_8888)
+            val shape = BarShapes.byId(cfg.barShapes[pkg] ?: BarShapes.DEFAULT)
+            Canvas(mask).drawPath(
+                BarShapes.path(shape.polygon, RectF(0f, 0f, MASK_PX.toFloat(), MASK_PX.toFloat())),
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() },
+            )
+            button.setImageViewBitmap(R.id.hit_shape, mask)
             button.setContentDescription(R.id.hit_button, MonoIcons.label(context, pkg))
             button.setOnClickPendingIntent(R.id.hit_button, PendingIntent.getActivity(context, widgetId * 100 + i, launch, flags))
             placer.place(views, R.id.overlay, lay.tiles[i], button)
