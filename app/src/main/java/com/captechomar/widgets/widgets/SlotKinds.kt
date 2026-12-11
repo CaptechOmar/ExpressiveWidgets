@@ -215,11 +215,11 @@ object SearchIntents {
 
     fun voice(): List<Intent> = listOf(Intent(Intent.ACTION_VOICE_COMMAND), Intent(Intent.ACTION_ASSIST))
 
-    /** A new task each time: the Google app ignores the Lens link when it is already open. */
+    /** The Lens app; the Google app (17.82) ignores links to its own Lens from other apps, so if Lens isn't installed its Play Store page opens. */
     fun lens(context: Context): List<Intent> = listOfNotNull(
-        // the same link and flags the Pixel launcher uses; the exported Lens activity started but closed at once
-        Intent(Intent.ACTION_VIEW, Uri.parse("google://lens")).setPackage(GOOGLE).addFlags(FRESH),
-        launch(context, "com.google.ar.lens"), launch(context, GOOGLE),
+        launch(context, "com.google.ar.lens"),
+        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.ar.lens")).setPackage("com.android.vending"),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.ar.lens")),
     )
 
     private fun defaultBrowser(context: Context): String? {
