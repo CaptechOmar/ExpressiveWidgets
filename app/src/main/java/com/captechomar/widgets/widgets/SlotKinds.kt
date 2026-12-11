@@ -22,7 +22,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Which colour a tile of a [SlotKind] widget has. */
-enum class Role { BASE, PILL, GREEN, BLUE, RED, STRONG, SOFT }
+enum class Role { BASE, PILL, GREEN, BLUE, RED, STRONG, SOFT, TERT }
 
 /** One shape of a [SlotKind] widget: where it is, its shape ("stadium" or a [BarShapes] id) and its colour. */
 class Tile(val rect: RectF, val shape: String, val role: Role)
@@ -66,6 +66,10 @@ abstract class SlotKind(
                 Role.GREEN -> sys(android.R.color.system_accent1_300) to col.face
                 Role.BLUE -> sys(android.R.color.system_accent3_300) to col.face
                 Role.RED -> RED to col.face
+                // the app's own tertiary colour, as on the Shortcuts card in the widget list
+                Role.TERT ->
+                    if (dark) sys(android.R.color.system_accent3_200) to sys(android.R.color.system_accent3_800)
+                    else sys(android.R.color.system_accent3_600) to sys(android.R.color.system_accent3_0)
                 Role.STRONG ->
                     if (dark) sys(android.R.color.system_accent1_600) to sys(android.R.color.system_accent1_200)
                     else sys(android.R.color.system_accent1_300) to sys(android.R.color.system_accent1_900)
@@ -78,7 +82,7 @@ abstract class SlotKind(
             Role.GREEN, Role.STRONG -> col.bar to col.onBar
             Role.BLUE -> col.soft to col.face
             Role.RED -> RED to col.face
-            Role.SOFT -> col.accent to col.onAccent
+            Role.SOFT, Role.TERT -> col.accent to col.onAccent
         }
     }
 
@@ -174,36 +178,68 @@ private val RED = 0xFFE46660.toInt()
 /** The apps the default buttons open. */
 object SearchIntents {
     private const val GOOGLE = "com.google.android.googlequicksearchbox"
+    private const val GEMINI = "com.google.android.apps.bard"
+    private const val FRESH = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
 
     private fun launch(context: Context, pkg: String): Intent? = context.packageManager.getLaunchIntentForPackage(pkg)
 
-    fun search(context: Context): List<Intent> = listOfNotNull(launch(context, GOOGLE), Intent(Intent.ACTION_WEB_SEARCH))
-    fun assistant(): List<Intent> = listOf(Intent(Intent.ACTION_ASSIST), Intent(Intent.ACTION_VOICE_COMMAND))
+    /** Search apps that are offered first when the search pill is tapped. */
+    private val searchApps = listOf(
+        GOOGLE, "com.duckduckgo.mobile.android", "ai.perplexity.app.android", "com.brave.browser",
+        "com.openai.chatgpt", "com.microsoft.bing", "org.mozilla.firefox", "com.android.chrome",
+    )
+
+    /** A picker with every search app, so no one app is chosen for you. */
+    fun search(context: Context): List<Intent> {
+        val initial = searchApps.mapNotNull { launch(context, it) }.toTypedArray()
+        val chooser = Intent.createChooser(Intent(Intent.ACTION_WEB_SEARCH), "Search with")
+        if (initial.isNotEmpty()) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, initial)
+        return listOf(chooser)
+    }
+
+    /** Gemini first, then Google's AI Mode, then whatever the system calls the assistant. */
+    fun assistant(context: Context): List<Intent> = listOfNotNull(
+        launch(context, GEMINI),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?udm=50")).setPackage(GOOGLE).addFlags(FRESH),
+        Intent(Intent.ACTION_ASSIST),
+        Intent(Intent.ACTION_VOICE_COMMAND),
+    )
+
     fun voice(): List<Intent> = listOf(Intent(Intent.ACTION_VOICE_COMMAND), Intent(Intent.ACTION_ASSIST))
+
+    /** A new task each time: the Google app ignores the Lens link when it is already open. */
     fun lens(context: Context): List<Intent> = listOfNotNull(
-        Intent(Intent.ACTION_VIEW, Uri.parse("google://lens")).setPackage(GOOGLE),
+        Intent(Intent.ACTION_VIEW, Uri.parse("google://lens")).setPackage(GOOGLE).addFlags(FRESH),
+        Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens")).setPackage(GOOGLE).addFlags(FRESH),
         launch(context, "com.google.ar.lens"), launch(context, GOOGLE),
     )
 
-    /** A new private tab of the default browser, for the browsers that take one by intent; the browser itself otherwise. */
-    fun incognito(context: Context): List<Intent> {
-        val page = Uri.parse("https://www.google.com")
+    private fun defaultBrowser(context: Context): String? {
         val pm = context.packageManager
-        val pkg = try {
-            pm.resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://")).addCategory(Intent.CATEGORY_BROWSABLE), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo?.packageName
+        val probe = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+        return try {
+            val def = pm.resolveActivity(probe, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            if (def != null && def != "android" && !def.startsWith("com.android.internal")) def
+            else pm.queryIntentActivities(probe, 0).firstOrNull()?.activityInfo?.packageName
         } catch (_: Throwable) {
             null
         }
+    }
+
+    /** An incognito tab in the default browser. Chrome-family browsers have an exported "new incognito tab" launcher. */
+    fun incognito(context: Context): List<Intent> {
+        val page = Uri.parse("https://www.google.com")
+        val pkg = defaultBrowser(context)
         val list = ArrayList<Intent>()
         if (pkg != null) {
-            val view = Intent(Intent.ACTION_VIEW, page).setPackage(pkg)
-            when {
-                pkg.startsWith("com.android.chrome") || pkg.startsWith("com.chrome.") || pkg == "com.google.android.apps.chrome" ->
-                    // Chrome's exported "new incognito tab" action; the URL extra is ignored for other apps
-                    list += Intent("org.chromium.chrome.browser.incognito.OPEN_PRIVATE_TAB").setPackage(pkg)
-                pkg.startsWith("org.mozilla.") -> list += view.putExtra("private_browsing_mode", true)
-                else -> list += view
+            if (pkg.startsWith("org.mozilla.")) {
+                list += Intent(Intent.ACTION_VIEW, page).setPackage(pkg).putExtra("private_browsing_mode", true)
+            } else {
+                val action = "org.chromium.chrome.browser.incognito.OPEN_PRIVATE_TAB"
+                list += Intent(action).setPackage(pkg).addFlags(FRESH)
+                for (cls in listOf("org.chromium.chrome.browser.incognito.IncognitoTabLauncher", "org.chromium.chrome.browser.incognito.IncognitoLauncherActivity", "com.google.android.apps.chrome.incognito.IncognitoTabLauncher")) {
+                    list += Intent(action).setClassName(pkg, cls).addFlags(FRESH)
+                }
             }
         }
         list += Intent(Intent.ACTION_VIEW, page)
@@ -253,7 +289,7 @@ object SearchBarKind : SlotKind(SearchBarWidgetProvider::class.java, "Search", "
 
     override fun launchers(context: Context, index: Int) = when (index) {
         0 -> SearchIntents.search(context)
-        1 -> SearchIntents.assistant()
+        1 -> SearchIntents.assistant(context)
         2 -> SearchIntents.incognito(context)
         else -> SearchIntents.lens(context)
     }
@@ -275,7 +311,7 @@ object TilesTallKind : SlotKind(TilesTallWidgetProvider::class.java, "Quick tile
         val (g, cw, ch) = equalCells(w, h)
         return listOf(
             Tile(RectF(0f, 0f, cw, h), "stadium", Role.STRONG),
-            Tile(RectF(cw + g, 0f, w, ch), "diamond", Role.BLUE),
+            Tile(RectF(cw + g, 0f, w, ch), "diamond", Role.TERT),
             Tile(RectF(cw + g, ch + g, w, h), "cookie", Role.SOFT),
         )
     }
@@ -292,7 +328,7 @@ object TilesWideKind : SlotKind(TilesWideWidgetProvider::class.java, "Quick tile
     override fun tiles(w: Float, h: Float): List<Tile> {
         val (g, cw, ch) = equalCells(w, h)
         return listOf(
-            Tile(RectF(0f, 0f, cw, ch), "circle", Role.BLUE),
+            Tile(RectF(0f, 0f, cw, ch), "circle", Role.TERT),
             Tile(RectF(cw + g, 0f, w, ch), "cookie", Role.SOFT),
             Tile(RectF(0f, ch + g, w, h), "stadium", Role.STRONG),
         )
