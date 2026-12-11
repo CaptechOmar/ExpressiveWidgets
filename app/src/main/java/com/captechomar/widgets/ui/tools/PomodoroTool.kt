@@ -10,6 +10,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -667,14 +670,17 @@ private fun RunDialog() {
                 }
             }
         }
+        // the bars at the top and bottom push the page off the middle of the screen; this puts it back
+        val ins = WindowInsets.safeDrawing.asPaddingValues()
+        val shift = (ins.calculateTopPadding() - ins.calculateBottomPadding()) / 2
         Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-            RunPage(dim = dim, onDim = { dim = !dim })
+            RunPage(dim = dim, onDim = { dim = !dim }, shift = shift)
         }
     }
 }
 
 @Composable
-private fun RunPage(dim: Boolean, onDim: () -> Unit) {
+private fun RunPage(dim: Boolean, onDim: () -> Unit, shift: Dp = 0.dp) {
     val ctx = LocalContext.current
     val rem = Pomodoro.remaining()
     val secs = ceil(rem / 1000.0).toInt()
@@ -705,7 +711,7 @@ private fun RunPage(dim: Boolean, onDim: () -> Unit) {
                 val u = dc / 0.0275f
                 val btn = u * 0.1f
                 // the room the date takes is left empty above too, so the tomato and the time are what sit in the middle
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(y = -shift)) {
                 Spacer(Modifier.height(dc * 2.5f + btn))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PixelTomato(lit, half, Modifier.size(dc * 12.3f))
@@ -724,7 +730,7 @@ private fun RunPage(dim: Boolean, onDim: () -> Unit) {
                 }
                 Spacer(Modifier.height(dc * 2.5f))
                 // the minute buttons sit beside the date while the controls show
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dc), modifier = Modifier.offset(x = dc * 9.3f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dc), modifier = Modifier.offset(x = dc * 9.3f, y = -dc * 2.65f)) {
                     Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) } }
                     DatePill(u, dateText)
                     Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) } }
