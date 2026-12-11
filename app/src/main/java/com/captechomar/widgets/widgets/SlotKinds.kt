@@ -11,6 +11,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import com.captechomar.widgets.R
 import com.captechomar.widgets.data.ShortcutItem
@@ -48,6 +49,9 @@ abstract class SlotKind(
     /** What tile [index] opens when no action was picked for it. */
     abstract fun launchers(context: Context, index: Int): List<Intent>
 
+    /** True when a start that silently does nothing should fall through to the next launcher (checked by watching for the page to lose focus). */
+    open fun verifyLaunch(index: Int): Boolean = false
+
     /** True when the icons and actions can be changed in the settings. */
     open val customizable: Boolean get() = true
     /** The text drawn on the first tile, if any. */
@@ -68,8 +72,7 @@ abstract class SlotKind(
                 Role.RED -> RED to col.face
                 // the app's own tertiary colour, as on the Shortcuts card in the widget list
                 Role.TERT ->
-                    if (dark) sys(android.R.color.system_accent3_200) to sys(android.R.color.system_accent3_800)
-                    else sys(android.R.color.system_accent3_600) to sys(android.R.color.system_accent3_0)
+                    appScheme(context, dark).let { it.tertiary.toArgb() to it.onTertiary.toArgb() }
                 Role.STRONG ->
                     if (dark) sys(android.R.color.system_accent1_600) to sys(android.R.color.system_accent1_200)
                     else sys(android.R.color.system_accent1_300) to sys(android.R.color.system_accent1_900)
@@ -175,6 +178,11 @@ abstract class SlotKind(
 
 private val RED = 0xFFE46660.toInt()
 
+/** The colour scheme the app itself shows, so a tile can match the cards in the widget list exactly. */
+private fun appScheme(context: Context, dark: Boolean) =
+    if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)
+
+
 /** The apps the default buttons open. */
 object SearchIntents {
     private const val GOOGLE = "com.google.android.googlequicksearchbox"
@@ -197,18 +205,20 @@ object SearchIntents {
         return listOf(chooser)
     }
 
-    /** Gemini first, then Google's AI Mode, then whatever the system calls the assistant. */
+    /** The assistant overlay first (the one the power button opens), then Gemini, then Google's AI Mode. */
     fun assistant(context: Context): List<Intent> = listOfNotNull(
+        Intent(Intent.ACTION_ASSIST),
+        Intent("android.intent.action.VOICE_ASSIST"),
         launch(context, GEMINI),
         Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?udm=50")).setPackage(GOOGLE).addFlags(FRESH),
-        Intent(Intent.ACTION_ASSIST),
-        Intent(Intent.ACTION_VOICE_COMMAND),
     )
 
     fun voice(): List<Intent> = listOf(Intent(Intent.ACTION_VOICE_COMMAND), Intent(Intent.ACTION_ASSIST))
 
     /** A new task each time: the Google app ignores the Lens link when it is already open. */
     fun lens(context: Context): List<Intent> = listOfNotNull(
+        // the exported Lens screen of the Google app, the one its own launcher shortcut opens
+        Intent().setClassName(GOOGLE, "com.google.android.apps.search.lens.LensExportedActivity").addFlags(FRESH),
         Intent(Intent.ACTION_VIEW, Uri.parse("google://lens")).setPackage(GOOGLE).addFlags(FRESH),
         Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens")).setPackage(GOOGLE).addFlags(FRESH),
         launch(context, "com.google.ar.lens"), launch(context, GOOGLE),
@@ -284,6 +294,8 @@ object SearchBarKind : SlotKind(SearchBarWidgetProvider::class.java, "Search", "
             Tile(c1, "circle", Role.GREEN), Tile(c2, "circle", Role.BLUE), Tile(c3, "circle", Role.RED),
         )
     }
+
+    override fun verifyLaunch(index: Int) = index == 1
 
     override fun iconIds(cfg: WidgetConfig) = listOf(null, "g:sparkle", "g:incognito", "g:lens")
 
