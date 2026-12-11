@@ -182,12 +182,15 @@ object AppsBarKind : AppPickKind {
             if (iconRes != null) {
                 androidx.core.content.ContextCompat.getDrawable(context, iconRes)?.mutate()?.let { d ->
                     d.setTint(col.content)
-                    val half = r.width() * 0.2f
+                    val half = r.width() * 0.23f
                     d.setBounds((r.centerX() - half).toInt(), (r.centerY() - half).toInt(), (r.centerX() + half).toInt(), (r.centerY() + half).toInt())
                     d.draw(canvas)
                 }
             } else {
-                MonoIcons.draw(context, canvas, pkg, r.centerX(), r.centerY(), r.width() * 0.72f, col.content)
+                // bigger icons inside the shape, but never past its edge: spiky shapes keep the old size
+                val inner = BarShapes.innerRadius(shape.polygon)
+                val k = (2.6f * inner).coerceIn(0.72f, 0.88f)
+                MonoIcons.draw(context, canvas, pkg, r.centerX(), r.centerY(), r.width() * k, col.content)
             }
         }
         return bmp

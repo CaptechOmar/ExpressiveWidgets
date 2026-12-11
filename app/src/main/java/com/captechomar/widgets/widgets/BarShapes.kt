@@ -55,6 +55,28 @@ object BarShapes {
 
     fun byId(id: String?): Entry = all.firstOrNull { it.id == id } ?: all.first()
 
+    /**
+     * How far from its centre the shape's outline comes, as a fraction of its longer side: the radius of the biggest
+     * circle that fits inside. Spiky shapes (boom, burst) are small here, round ones are 0.5.
+     */
+    fun innerRadius(polygon: RoundedPolygon): Float {
+        var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+        val pts = ArrayList<FloatArray>()
+        for (c in polygon.cubics) {
+            for (i in 0..8) {
+                val u = i / 8f; val v = 1f - u
+                val x = v * v * v * c.anchor0X + 3 * v * v * u * c.control0X + 3 * v * u * u * c.control1X + u * u * u * c.anchor1X
+                val y = v * v * v * c.anchor0Y + 3 * v * v * u * c.control0Y + 3 * v * u * u * c.control1Y + u * u * u * c.anchor1Y
+                pts += floatArrayOf(x, y)
+                if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y
+            }
+        }
+        val cx = (l + r) / 2f; val cy = (t + b) / 2f
+        var best = Float.MAX_VALUE
+        for (p in pts) best = minOf(best, kotlin.math.hypot(p[0] - cx, p[1] - cy))
+        return best / maxOf(r - l, b - t, 1e-4f)
+    }
+
     /** The outline of [polygon] as a path that fits [box] (kept in proportion, centred in it). */
     fun path(polygon: RoundedPolygon, box: RectF): Path {
         val cubics = polygon.cubics
