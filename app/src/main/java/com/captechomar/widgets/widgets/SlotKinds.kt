@@ -1,0 +1,256 @@
+package com.captechomar.widgets.widgets
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.net.Uri
+import android.widget.RemoteViews
+import androidx.core.graphics.ColorUtils
+import com.captechomar.widgets.R
+import com.captechomar.widgets.data.ShortcutItem
+import com.captechomar.widgets.data.ShortcutsConfig
+import com.captechomar.widgets.data.WidgetConfig
+import kotlin.math.max
+import kotlin.math.min
+
+/** Which colour a tile of a [SlotKind] widget has. */
+enum class Role { BASE, PILL, PRIMARY, SECONDARY, TERTIARY }
+
+/** One shape of a [SlotKind] widget: where it is, its shape ("stadium" or a [BarShapes] id) and its colour. */
+class Tile(val rect: RectF, val shape: String, val role: Role)
+
+/**
+ * A widget made of a few separate shapes that each open something. Positions were measured from the reference
+ * screenshots (equal tiles with a gap of 0.0772 of the short side, or the bar's 0.2167-high margins) and stretch
+ * with the widget. Taps have a pressed highlight in the tile's own shape.
+ */
+abstract class SlotKind(
+    override val providerClass: Class<*>, override val title: String, override val description: String,
+) : WidgetKind {
+    override val iconRes = R.drawable.kind_shortcuts
+    override val layoutRes = R.layout.widget_folder
+    abstract fun tiles(w: Float, h: Float): List<Tile>
+
+    /** A shape drawn behind the tiles that does nothing when tapped (the search bar). */
+    open fun background(w: Float, h: Float): Tile? = null
+
+    /** The icon of each tile, by [com.captechomar.widgets.data.ShortcutIcons] id; null for none. */
+    abstract fun iconIds(cfg: WidgetConfig): List<String?>
+
+    /** What tile [index] opens when no action was picked for it. */
+    abstract fun launchers(context: Context, index: Int): List<Intent>
+
+    /** True when the icons and actions can be changed in the settings. */
+    open val customizable: Boolean get() = true
+    /** The text drawn on the first tile, if any. */
+    open val label: String? get() = null
+
+    fun itemsOf(items: List<String>) = ShortcutsConfig(items.map { ShortcutItem(it) })
+
+    private fun colorOf(role: Role, col: WidgetColors, palette: String): Int = when (role) {
+        Role.BASE -> col.container
+        Role.PILL -> ColorUtils.blendARGB(col.container, col.content, 0.14f)
+        Role.PRIMARY -> col.accentText
+        Role.SECONDARY -> col.soft
+        Role.TERTIARY -> if (palette == "dynamic" || palette == Palettes.APP) col.strap else col.accent
+    }
+
+    private fun inkOf(role: Role, col: WidgetColors) = when (role) {
+        Role.BASE -> col.accentText
+        Role.PILL -> col.content
+        else -> col.face
+    }
+
+    private fun path(tile: Tile, r: RectF): Path = if (tile.shape == "stadium") Path().apply {
+        val k = min(r.width(), r.height()) / 2f
+        addRoundRect(r, k, k, Path.Direction.CW)
+    } else BarShapes.path(BarShapes.byId(tile.shape).polygon, r)
+
+    override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap {
+        val w = max(widthPx, 1)
+        val h = max(heightPx, 1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val col = Palettes.resolve(context, cfg.palette)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val tiles = tiles(w.toFloat(), h.toFloat())
+        val icons = iconIds(cfg)
+        background(w.toFloat(), h.toFloat())?.let { b ->
+            paint.color = colorOf(b.role, col, cfg.palette)
+            canvas.drawPath(path(b, b.rect), paint)
+        }
+        tiles.forEachIndexed { i, t ->
+            paint.color = colorOf(t.role, col, cfg.palette)
+            canvas.drawPath(path(t, t.rect), paint)
+            val ink = inkOf(t.role, col)
+            val text = if (i == 0) label else null
+            if (text != null) {
+                paint.color = ink
+                paint.textAlign = Paint.Align.CENTER
+                paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                paint.textSize = t.rect.height() * 0.34f
+                canvas.drawText(text, t.rect.centerX(), t.rect.centerY() - (paint.ascent() + paint.descent()) / 2f, paint)
+            } else {
+                icons.getOrNull(i)?.let { ShortcutsRenderer.drawIcon(context, canvas, it, true, ink, t.rect) }
+            }
+        }
+        return bmp
+    }
+
+    /** A picture of tile [t] in white, used for its pressed highlight. */
+    private fun mask(t: Tile): Bitmap {
+        val ratio = t.rect.width() / t.rect.height()
+        val bw = if (ratio >= 1f) 128 else max((128 * ratio).toInt(), 8)
+        val bh = if (ratio >= 1f) max((128 / ratio).toInt(), 8) else 128
+        val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        Canvas(bmp).drawPath(path(t, RectF(0f, 0f, bw.toFloat(), bh.toFloat())), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+        return bmp
+    }
+
+    override fun bindClicks(context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float) {
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        views.removeAllViews(R.id.overlay)
+        val placer = WidgetPlacer(context, widthDp, heightDp)
+        tiles(widthDp, heightDp).forEachIndexed { i, t ->
+            val button = RemoteViews(context.packageName, R.layout.widget_hit_shape)
+            button.setImageViewBitmap(R.id.hit_shape, mask(t))
+            // a screenless page gives a haptic tick, then opens what the tile points at
+            val tap = Intent(context, com.captechomar.widgets.ui.ShortcutTapActivity::class.java)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                .putExtra("index", i)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            button.setOnClickPendingIntent(R.id.hit_button, PendingIntent.getActivity(context, widgetId * 10 + i, tap, flags))
+            placer.place(views, R.id.overlay, t.rect, button)
+        }
+    }
+}
+
+/** The apps the default buttons open. */
+object SearchIntents {
+    private const val GOOGLE = "com.google.android.googlequicksearchbox"
+
+    private fun launch(context: Context, pkg: String): Intent? = context.packageManager.getLaunchIntentForPackage(pkg)
+
+    fun search(context: Context): List<Intent> = listOfNotNull(launch(context, GOOGLE), Intent(Intent.ACTION_WEB_SEARCH))
+    fun assistant(): List<Intent> = listOf(Intent(Intent.ACTION_ASSIST), Intent(Intent.ACTION_VOICE_COMMAND))
+    fun voice(): List<Intent> = listOf(Intent(Intent.ACTION_VOICE_COMMAND), Intent(Intent.ACTION_ASSIST))
+    fun lens(context: Context): List<Intent> = listOfNotNull(
+        Intent(Intent.ACTION_VIEW, Uri.parse("google://lens")).setPackage(GOOGLE),
+        launch(context, "com.google.ar.lens"), launch(context, GOOGLE),
+    )
+
+    /** A new private tab of the default browser, for the browsers that take one by intent; the browser itself otherwise. */
+    fun incognito(context: Context): List<Intent> {
+        val page = Uri.parse("https://www.google.com")
+        val pm = context.packageManager
+        val pkg = try {
+            pm.resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://")).addCategory(Intent.CATEGORY_BROWSABLE), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName
+        } catch (_: Throwable) {
+            null
+        }
+        val list = ArrayList<Intent>()
+        if (pkg != null) {
+            val view = Intent(Intent.ACTION_VIEW, page).setPackage(pkg)
+            when {
+                pkg.startsWith("com.android.chrome") || pkg.startsWith("com.chrome.") || pkg == "com.google.android.apps.chrome" ->
+                    list += view.putExtra("com.google.android.apps.chrome.EXTRA_OPEN_NEW_INCOGNITO_TAB", true)
+                pkg.startsWith("org.mozilla.") -> list += view.putExtra("private_browsing_mode", true)
+                else -> list += view
+            }
+        }
+        list += Intent(Intent.ACTION_VIEW, page)
+        return list
+    }
+}
+
+private fun equalCells(w: Float, h: Float): Triple<Float, Float, Float> {
+    val g = 0.0772f * min(w, h)
+    return Triple(g, (w - g) / 2f, (h - g) / 2f)
+}
+
+/** The Search widget: a search pill and three round buttons (assistant, incognito, Lens), measured from the reference. */
+object SearchBarKind : SlotKind(SearchBarWidgetProvider::class.java, "Search", "A search bar with assistant, incognito and Lens buttons.") {
+    override val defaultConfig = WidgetConfig(roundness = 1f)
+    override val customizable = false
+    override val label = "Search"
+
+    override fun background(w: Float, h: Float) = Tile(RectF(0f, 0f, w, h), "stadium", Role.BASE)
+
+    override fun tiles(w: Float, h: Float): List<Tile> {
+        val p = 0.2167f * h
+        val d = 0.5667f * h
+        val gc = 0.2042f * h
+        val c3 = RectF(w - p - d, p, w - p, h - p)
+        val c2 = RectF(c3.left - gc - d, p, c3.left - gc, h - p)
+        val c1 = RectF(c2.left - gc - d, p, c2.left - gc, h - p)
+        val avail = max(c1.left - p, d)
+        val pillW = min(0.73f * avail, max(avail - gc, d))
+        return listOf(
+            Tile(RectF(p, p, p + pillW, h - p), "stadium", Role.PILL),
+            Tile(c1, "circle", Role.PRIMARY), Tile(c2, "circle", Role.SECONDARY), Tile(c3, "circle", Role.TERTIARY),
+        )
+    }
+
+    override fun iconIds(cfg: WidgetConfig) = listOf(null, "g:sparkle", "g:incognito", "g:lens")
+
+    override fun launchers(context: Context, index: Int) = when (index) {
+        0 -> SearchIntents.search(context)
+        1 -> SearchIntents.assistant()
+        2 -> SearchIntents.incognito(context)
+        else -> SearchIntents.lens(context)
+    }
+}
+
+/** What a tile with no action picked opens, by the job its default icon stands for. */
+private fun tileLaunchers(context: Context, job: String) = when (job) {
+    "search" -> SearchIntents.search(context)
+    "voice" -> SearchIntents.voice()
+    else -> SearchIntents.lens(context)
+}
+
+/** Two columns of tiles: a tall pill on the left, a diamond and a cookie on the right. */
+object TilesTallKind : SlotKind(TilesTallWidgetProvider::class.java, "Quick tiles", "A tall pill, a diamond and a cookie, each opening what you choose.") {
+    override val defaultConfig = WidgetConfig(roundness = 1f, shortcuts = ShortcutsConfig(listOf("lucide:search", "g:waveform", "g:lens").map { ShortcutItem(it) }))
+    private val jobs = listOf("search", "voice", "lens")
+
+    override fun tiles(w: Float, h: Float): List<Tile> {
+        val (g, cw, ch) = equalCells(w, h)
+        return listOf(
+            Tile(RectF(0f, 0f, cw, h), "stadium", Role.BASE),
+            Tile(RectF(cw + g, 0f, w, ch), "diamond", Role.SECONDARY),
+            Tile(RectF(cw + g, ch + g, w, h), "cookie7", Role.PRIMARY),
+        )
+    }
+
+    override fun iconIds(cfg: WidgetConfig) = cfg.shortcuts.items.map { it.icon }
+    override fun launchers(context: Context, index: Int) = tileLaunchers(context, jobs.getOrElse(index) { "lens" })
+}
+
+/** A diamond-free variant: a circle and a cookie on top and a wide pill underneath. */
+object TilesWideKind : SlotKind(TilesWideWidgetProvider::class.java, "Quick tiles wide", "A circle, a cookie and a wide pill, each opening what you choose.") {
+    override val defaultConfig = WidgetConfig(roundness = 1f, shortcuts = ShortcutsConfig(listOf("g:waveform", "g:lens", "lucide:search").map { ShortcutItem(it) }))
+    private val jobs = listOf("voice", "lens", "search")
+
+    override fun tiles(w: Float, h: Float): List<Tile> {
+        val (g, cw, ch) = equalCells(w, h)
+        return listOf(
+            Tile(RectF(0f, 0f, cw, ch), "circle", Role.SECONDARY),
+            Tile(RectF(cw + g, 0f, w, ch), "cookie7", Role.PRIMARY),
+            Tile(RectF(0f, ch + g, w, h), "stadium", Role.BASE),
+        )
+    }
+
+    override fun iconIds(cfg: WidgetConfig) = cfg.shortcuts.items.map { it.icon }
+    override fun launchers(context: Context, index: Int) = tileLaunchers(context, jobs.getOrElse(index) { "lens" })
+}
+
+class SearchBarWidgetProvider : BaseWidgetProvider(SearchBarKind)
+class TilesTallWidgetProvider : BaseWidgetProvider(TilesTallKind)
+class TilesWideWidgetProvider : BaseWidgetProvider(TilesWideKind)

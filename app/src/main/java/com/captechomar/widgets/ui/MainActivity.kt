@@ -358,7 +358,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                     kind === WeatherKind -> WeatherCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
                     kind === ShortcutsKind -> ShortcutsCard(kind, i, shape, Modifier.pageItem(slot++)) { open(i) }
                     // the folders are on the Shortcuts page
-                    kind is com.captechomar.widgets.widgets.AppPickKind -> Unit
+                    kind is com.captechomar.widgets.widgets.AppPickKind || kind is com.captechomar.widgets.widgets.SlotKind -> Unit
                     else -> AddWidgetCard(kind, i, shape, Modifier.pageItem(slot++))
                 }
             }

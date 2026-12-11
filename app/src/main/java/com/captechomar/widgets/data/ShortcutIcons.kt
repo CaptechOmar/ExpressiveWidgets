@@ -7,6 +7,10 @@ class ShortcutIcon(val id: String, val label: String, val res: Int)
 
 object ShortcutIcons {
     val all: List<ShortcutIcon> = listOf(
+        ShortcutIcon("g:sparkle", "Assistant", R.drawable.sci_g_sparkle),
+        ShortcutIcon("g:incognito", "Incognito", R.drawable.sci_g_incognito),
+        ShortcutIcon("g:lens", "Lens", R.drawable.sci_g_lens),
+        ShortcutIcon("g:waveform", "Waveform", R.drawable.sci_g_waveform),
         ShortcutIcon("solar:bolt-bold", "Bolt", R.drawable.sci_solar_bolt_bold),
         ShortcutIcon("tabler:square-rounded-check", "Rounded check", R.drawable.sci_tabler_square_rounded_check),
         ShortcutIcon("cib:stadia", "Stadia", R.drawable.sci_cib_stadia),

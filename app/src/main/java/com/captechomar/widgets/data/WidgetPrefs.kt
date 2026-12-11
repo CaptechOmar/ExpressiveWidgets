@@ -113,7 +113,7 @@ object WidgetPrefs {
             savings = SavingsConfig.fromJson(sp.getString("${widgetId}_savings", null)),
             counter = CounterConfig.fromJson(sp.getString("${widgetId}_counter", null)),
             weather = WeatherConfig.fromJson(sp.getString("${widgetId}_weather", null)),
-            shortcuts = ShortcutsConfig.fromJson(sp.getString("${widgetId}_shortcuts", null)),
+            shortcuts = sp.getString("${widgetId}_shortcuts", null)?.let { ShortcutsConfig.fromJson(it) } ?: defaults.shortcuts,
             folder = FolderConfig.fromJson(sp.getString("${widgetId}_folder", null)),
             barShapes = readShapes(sp.getString("${widgetId}_barshapes", null)),
             tapActions = readActions(sp, widgetId),

@@ -82,7 +82,7 @@ object ShortcutsRenderer {
     fun iconColor(col: WidgetColors, i: Int, palette: String) =
         if (i == 0) col.onAccent else if (palette == "dynamic") col.onTile else col.content
 
-    private fun drawIcon(context: Context, canvas: Canvas, id: String, tint: Boolean, ink: Int, tile: RectF) {
+    internal fun drawIcon(context: Context, canvas: Canvas, id: String, tint: Boolean, ink: Int, tile: RectF) {
         val size = min(tile.width(), tile.height()) * 0.494f
         val box = RectF(tile.centerX() - size / 2, tile.centerY() - size / 2, tile.centerX() + size / 2, tile.centerY() + size / 2)
         val picture = if (id.startsWith("file:")) ShortcutFiles.bitmap(context, id) else null

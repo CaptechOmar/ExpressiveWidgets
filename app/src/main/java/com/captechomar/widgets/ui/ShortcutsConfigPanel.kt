@@ -50,10 +50,14 @@ import kotlin.math.roundToInt
 
 /** Settings of a shortcuts widget: colours, and for each tile its icon and what it opens. */
 @Composable
-fun ShortcutsConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () -> Unit) {
+fun ShortcutsConfigPanel(
+    widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () -> Unit,
+    /** Width over height of the preview, and whether the number of shortcuts is fixed by the widget's layout. */
+    aspect: Float = 960f / 290f, fixed: Boolean = false,
+) {
     val context = LocalContext.current
     var cfg by remember { mutableStateOf(WidgetPrefs.load(context, widgetId, kind.defaultConfig)) }
-    val preview = remember(cfg) { kind.render(context, cfg, 960, 290) }
+    val preview = remember(cfg) { kind.render(context, cfg, 960, (960 / aspect).toInt()) }
     var picking by remember { mutableStateOf(-1) }
     var uploadFor by remember { mutableStateOf(-1) }
 
@@ -72,18 +76,18 @@ fun ShortcutsConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onS
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Image(
             bitmap = preview.asImageBitmap(), contentDescription = "Widget preview",
-            modifier = Modifier.fillMaxWidth().aspectRatio(960f / 290f),
+            modifier = (if (aspect < 1.5f) Modifier.fillMaxWidth(0.7f) else Modifier.fillMaxWidth()).aspectRatio(aspect),
         )
         Section("Colors") {
             PaletteRow(cfg.palette) { cfg = cfg.copy(palette = it) }
-            NumberSlider("Roundness", (cfg.roundness * 100).roundToInt(), 0..100) { cfg = cfg.copy(roundness = it / 100f) }
+            if (!fixed) NumberSlider("Roundness", (cfg.roundness * 100).roundToInt(), 0..100) { cfg = cfg.copy(roundness = it / 100f) }
         }
         cfg.shortcuts.items.forEachIndexed { i, item ->
-            Section("Shortcut ${i + 1}") {
+            Section(if (fixed) "Tile ${i + 1}" else "Shortcut ${i + 1}") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     IconBox(item, Modifier.size(56.dp))
                     FilledTonalButton(onClick = { picking = i }) { Text("Change icon") }
-                    if (cfg.shortcuts.items.size > 1) {
+                    if (!fixed && cfg.shortcuts.items.size > 1) {
                         TextButton(onClick = {
                             cfg = cfg.copy(shortcuts = ShortcutsConfig(cfg.shortcuts.items.filterIndexed { j, _ -> j != i }))
                         }) { Text("Remove") }
@@ -98,7 +102,7 @@ fun ShortcutsConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onS
                 TapActionEditor(item.action, { setItem(i, item.copy(action = it)) })
             }
         }
-        if (cfg.shortcuts.items.size < ShortcutsConfig.MAX) {
+        if (!fixed && cfg.shortcuts.items.size < ShortcutsConfig.MAX) {
             OutlinedButton(
                 onClick = {
                     val next = ShortcutIcons.all.firstOrNull { icon -> cfg.shortcuts.items.none { it.icon == icon.id } } ?: ShortcutIcons.all.first()

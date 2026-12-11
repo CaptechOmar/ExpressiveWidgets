@@ -13,6 +13,8 @@ import android.widget.Toast
 import com.captechomar.widgets.data.TapAction
 import com.captechomar.widgets.data.WidgetPrefs
 import com.captechomar.widgets.widgets.ShortcutsKind
+import com.captechomar.widgets.widgets.SlotKind
+import com.captechomar.widgets.widgets.WidgetKinds
 import com.captechomar.widgets.widgets.openable
 
 /** Opened by a tap on a shortcut tile. It has no screen: it gives a haptic tick, opens what the tile points at and closes. */
@@ -20,8 +22,15 @@ class ShortcutTapActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        val item = WidgetPrefs.load(this, widgetId, ShortcutsKind.defaultConfig).shortcuts.items.getOrNull(intent.getIntExtra("index", -1))
-        if (item != null) {
+        val index = intent.getIntExtra("index", -1)
+        val kind = WidgetKinds.byProvider(AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.className)
+        val item = WidgetPrefs.load(this, widgetId, ShortcutsKind.defaultConfig).shortcuts.items.getOrNull(index)
+        if (kind is SlotKind) {
+            tick()
+            val picked = if (kind.customizable && item?.action?.type == TapAction.Type.INTENT) item.action.intent()?.let { openable(this, it) } else null
+            val tries = listOfNotNull(picked) + kind.launchers(this, index)
+            if (tries.none { tryStart(it) }) Toast.makeText(this, "Couldn't open that.", Toast.LENGTH_SHORT).show()
+        } else if (item != null) {
             tick()
             val target = (if (item.action.type == TapAction.Type.INTENT) item.action.intent()?.let { openable(this, it) } else null)
                 ?: Intent(this, MainActivity::class.java)
@@ -33,6 +42,13 @@ class ShortcutTapActivity : Activity() {
         }
         finish()
         overridePendingTransition(0, 0)
+    }
+
+    private fun tryStart(i: Intent): Boolean = try {
+        startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: Throwable) {
+        false
     }
 
     private fun tick() {

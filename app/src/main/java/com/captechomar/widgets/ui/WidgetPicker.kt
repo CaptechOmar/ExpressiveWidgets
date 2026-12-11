@@ -183,6 +183,21 @@ internal fun AppShortcutCard(modifier: Modifier = Modifier, onClick: () -> Unit)
     }
 }
 
+/** A card for one of the Search / Quick tiles widgets: its name over a picture of the widget. */
+@Composable
+internal fun SlotCard(kind: com.captechomar.widgets.widgets.SlotKind, aspect: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val appColors = rememberAppColors()
+    val w = if (aspect > 1.5f) 960 else 480
+    val bitmap = remember(kind, appColors) { kind.render(context, kind.defaultConfig.copy(palette = Palettes.APP), w, (w / aspect).toInt()) }
+    Surface(modifier.clip(RoundedCornerShape(28.dp)).clickable(onClick = onClick), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(kind.title, style = MaterialTheme.typography.titleMedium)
+            Image(bitmap.asImageBitmap(), contentDescription = "${kind.title} widget", modifier = Modifier.fillMaxWidth().aspectRatio(aspect))
+        }
+    }
+}
+
 /** The Apps bar card, a wide one: a picture of a bar with a different shape behind each app. */
 @Composable
 internal fun AppsBarCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -468,6 +483,16 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
             else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
         }
         AppsBarCard(Modifier.pageItem(3 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppsBarKind) }
+        fun pin(k: WidgetKind) {
+            val awm = android.appwidget.AppWidgetManager.getInstance(context)
+            if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, k.providerClass), null, null)
+            else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
+        }
+        SlotCard(com.captechomar.widgets.widgets.SearchBarKind, 588f / 120f, Modifier.fillMaxWidth().pageItem(4 + folders.size)) { pin(com.captechomar.widgets.widgets.SearchBarKind) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SlotCard(com.captechomar.widgets.widgets.TilesTallKind, 1f, Modifier.weight(1f).pageItem(5 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesTallKind) }
+            SlotCard(com.captechomar.widgets.widgets.TilesWideKind, 1f, Modifier.weight(1f).pageItem(6 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesWideKind) }
+        }
         return
     }
     // the watch and earbuds shapes are squares: they sit side by side on one row, the others get a card each

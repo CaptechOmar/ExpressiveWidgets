@@ -190,3 +190,16 @@ private fun ShapePickerDialog(selected: String, onPick: (String) -> Unit, onDism
         }
     }
 }
+
+/** Settings of a widget whose buttons are fixed: only its colours. */
+@Composable
+fun PalettePanel(widgetId: Int, kind: com.captechomar.widgets.widgets.WidgetKind, aspect: Float, saveLabel: String, onSaved: () -> Unit) {
+    val context = LocalContext.current
+    var cfg by remember { mutableStateOf(WidgetPrefs.load(context, widgetId, kind.defaultConfig)) }
+    val preview = remember(cfg) { kind.render(context, cfg, 960, (960 / aspect).toInt()) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Image(preview.asImageBitmap(), contentDescription = "Widget preview", modifier = Modifier.fillMaxWidth().aspectRatio(aspect))
+        Section("Colors") { PaletteRow(cfg.palette) { cfg = cfg.copy(palette = it) } }
+        Button(onClick = { WidgetPrefs.save(context, widgetId, cfg); onSaved() }, modifier = Modifier.fillMaxWidth()) { Text(saveLabel) }
+    }
+}

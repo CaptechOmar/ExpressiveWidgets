@@ -17,6 +17,12 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- the default browser, for the Search widget's incognito button -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <application
@@ -210,6 +216,42 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/apps_bar_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.SearchBarWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_search_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/search_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.TilesTallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_tiles_tall_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tiles_tall_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.TilesWideWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_tiles_wide_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tiles_wide_widget_info" />
         </receiver>
 
         <activity
