@@ -110,22 +110,20 @@ fun AppsBarConfigPanel(widgetId: Int, kind: AppsBarKind, saveLabel: String, onSa
                 "Every app is its own icon. They share the widget's space evenly: the more apps, the smaller each one.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            apps.forEachIndexed { i, pkg ->
+            ReorderColumn(apps, { cfg = kind.withApps(cfg, it) }) { pkg, handle ->
                 val shape = BarShapes.byId(cfg.barShapes[pkg])
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        Modifier.size(44.dp).clip(shape.polygon.toShape()).background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable { shapeFor = pkg },
-                    )
-                    Column(Modifier.weight(1f).clickable { shapeFor = pkg }) {
-                        Text(remember(pkg) { MonoIcons.label(context, pkg) }, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                        Text(shape.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    MoveButtons(i, apps.size) { from, to -> cfg = kind.withApps(cfg, apps.moved(from, to)) }
-                    TextButton(onClick = {
-                        cfg = kind.withApps(cfg, apps - pkg).copy(barShapes = cfg.barShapes - pkg)
-                    }) { Text("Remove") }
+                handle()
+                Box(
+                    Modifier.size(44.dp).clip(shape.polygon.toShape()).background(MaterialTheme.colorScheme.primaryContainer)
+                        .clickable { shapeFor = pkg },
+                )
+                Column(Modifier.weight(1f).padding(start = 12.dp).clickable { shapeFor = pkg }) {
+                    Text(remember(pkg) { MonoIcons.label(context, pkg) }, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    Text(shape.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                TextButton(onClick = {
+                    cfg = kind.withApps(cfg, apps - pkg).copy(barShapes = cfg.barShapes - pkg)
+                }) { Text("Remove") }
             }
             FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (apps.isEmpty()) "Choose apps" else "Add or remove apps")

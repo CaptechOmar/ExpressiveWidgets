@@ -126,7 +126,7 @@ object AppsBarKind : AppPickKind {
     class Layout(val size: Float, val tiles: List<RectF>)
 
     /** Space between neighbouring icons as a fraction of an icon. */
-    private const val MIN_GAP = 0.14f
+    private const val MIN_GAP = 0.126f
 
     fun layout(n: Int, w: Float, h: Float): Layout {
         if (n <= 0) return Layout(0f, emptyList())

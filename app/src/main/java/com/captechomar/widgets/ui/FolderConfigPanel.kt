@@ -46,15 +46,13 @@ fun FolderConfigPanel(widgetId: Int, kind: FolderKind, saveLabel: String, onSave
         }
         Section("Apps") {
             Text(
-                "The first ${kind.shape.capacity} show in the widget, in this order. Tap its four dots to see them all.",
+                "The first ${kind.shape.capacity} show in the widget, in this order (drag the dots to change it). Tap its four dots to see them all.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            cfg.folder.apps.forEachIndexed { i, pkg ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(remember(pkg) { MonoIcons.label(context, pkg) }, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                    MoveButtons(i, cfg.folder.apps.size) { from, to -> cfg = cfg.copy(folder = FolderConfig(cfg.folder.apps.moved(from, to))) }
-                    TextButton(onClick = { cfg = cfg.copy(folder = FolderConfig(cfg.folder.apps - pkg)) }) { Text("Remove") }
-                }
+            ReorderColumn(cfg.folder.apps, { cfg = cfg.copy(folder = FolderConfig(it)) }) { pkg, handle ->
+                handle()
+                Text(remember(pkg) { MonoIcons.label(context, pkg) }, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                TextButton(onClick = { cfg = cfg.copy(folder = FolderConfig(cfg.folder.apps - pkg)) }) { Text("Remove") }
             }
             FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (cfg.folder.apps.isEmpty()) "Choose apps" else "Change apps")

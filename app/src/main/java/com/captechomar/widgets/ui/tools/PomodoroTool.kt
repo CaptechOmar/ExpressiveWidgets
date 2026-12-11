@@ -700,13 +700,13 @@ private fun RunPage(dim: Boolean, onDim: () -> Unit) {
     Box(Modifier.fillMaxSize().clickableNoRipple { chrome = !chrome }) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (maxWidth > maxHeight) {
-                // landscape: the tomato on the left, the time and the date on the right
-                val dc = min(maxHeight.value / 20f, maxWidth.value * 0.9f / 46f).dp
+                // landscape: the tomato on the left, the time on the right with the date below it
+                val dc = min(maxHeight.value / 32f, maxWidth.value * 0.9f / 46f).dp
                 val u = dc / 0.0275f
                 val btn = u * 0.1f
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PixelTomato(lit, half, Modifier.size(dc * 16))
-                    Spacer(Modifier.width(dc * 5))
+                    PixelTomato(lit, half, Modifier.size(dc * 12.3f))
+                    Spacer(Modifier.width(dc * 6))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             PixelText("%02d".format(mm), dc, BIG, Ink)
@@ -719,14 +719,13 @@ private fun RunPage(dim: Boolean, onDim: () -> Unit) {
                             }
                             PixelText("%02d".format(ss), dc, BIG, Ink)
                         }
-                        Row(Modifier.height(btn).padding(top = 0.dp), horizontalArrangement = Arrangement.spacedBy(dc * 3)) {
-                            if (chrome) {
-                                RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) }
-                                RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) }
-                            }
+                        Spacer(Modifier.height(dc * 2.5f))
+                        // the minute buttons sit beside the date while the controls show
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dc)) {
+                            Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_remove, "Minus one minute", btn) { Pomodoro.adjust(-60_000) } }
+                            DatePill(u, dateText)
+                            Box(Modifier.size(btn)) { if (chrome) RoundBtn(R.drawable.pm_add, "Plus one minute", btn) { Pomodoro.adjust(60_000) } }
                         }
-                        Spacer(Modifier.height(dc * 1.5f))
-                        DatePill(u, dateText)
                     }
                 }
                 return@BoxWithConstraints
