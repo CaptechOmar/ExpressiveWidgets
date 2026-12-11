@@ -217,10 +217,8 @@ object SearchIntents {
 
     /** A new task each time: the Google app ignores the Lens link when it is already open. */
     fun lens(context: Context): List<Intent> = listOfNotNull(
-        // the exported Lens screen of the Google app, the one its own launcher shortcut opens
-        Intent().setClassName(GOOGLE, "com.google.android.apps.search.lens.LensExportedActivity").addFlags(FRESH),
+        // the same link and flags the Pixel launcher uses; the exported Lens activity started but closed at once
         Intent(Intent.ACTION_VIEW, Uri.parse("google://lens")).setPackage(GOOGLE).addFlags(FRESH),
-        Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens")).setPackage(GOOGLE).addFlags(FRESH),
         launch(context, "com.google.ar.lens"), launch(context, GOOGLE),
     )
 
