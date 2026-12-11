@@ -16,11 +16,13 @@ import com.captechomar.widgets.R
 import com.captechomar.widgets.data.ShortcutItem
 import com.captechomar.widgets.data.ShortcutsConfig
 import com.captechomar.widgets.data.WidgetConfig
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /** Which colour a tile of a [SlotKind] widget has. */
-enum class Role { BASE, PILL, PRIMARY, SECONDARY, TERTIARY }
+enum class Role { BASE, PILL, GREEN, BLUE, RED, STRONG, SOFT }
 
 /** One shape of a [SlotKind] widget: where it is, its shape ("stadium" or a [BarShapes] id) and its colour. */
 class Tile(val rect: RectF, val shape: String, val role: Role)
@@ -53,24 +55,58 @@ abstract class SlotKind(
 
     fun itemsOf(items: List<String>) = ShortcutsConfig(items.map { ShortcutItem(it) })
 
-    private fun colorOf(role: Role, col: WidgetColors, palette: String): Int = when (role) {
-        Role.BASE -> col.container
-        Role.PILL -> ColorUtils.blendARGB(col.container, col.content, 0.14f)
-        Role.PRIMARY -> col.accentText
-        Role.SECONDARY -> col.soft
-        Role.TERTIARY -> if (palette == "dynamic" || palette == Palettes.APP) col.strap else col.accent
+    /** Fill of a tile and the colour of what is drawn on it. On the wallpaper palette these are the exact shades of the references. */
+    private fun look(context: Context, role: Role, col: WidgetColors, palette: String): Pair<Int, Int> {
+        val dark = Palettes.isDark(context)
+        if (Palettes.isMaterialYou(context, palette)) {
+            fun sys(id: Int) = context.getColor(id)
+            return when (role) {
+                Role.BASE -> col.container to col.accentText
+                Role.PILL -> ColorUtils.blendARGB(col.container, col.content, 0.14f) to col.content
+                Role.GREEN -> sys(android.R.color.system_accent1_300) to col.face
+                Role.BLUE -> sys(android.R.color.system_accent3_300) to col.face
+                Role.RED -> RED to col.face
+                Role.STRONG ->
+                    if (dark) sys(android.R.color.system_accent1_600) to sys(android.R.color.system_accent1_200)
+                    else sys(android.R.color.system_accent1_300) to sys(android.R.color.system_accent1_900)
+                Role.SOFT -> sys(android.R.color.system_accent1_100) to sys(if (dark) android.R.color.system_accent1_700 else android.R.color.system_accent1_800)
+            }
+        }
+        return when (role) {
+            Role.BASE -> col.container to col.accentText
+            Role.PILL -> ColorUtils.blendARGB(col.container, col.content, 0.14f) to col.content
+            Role.GREEN, Role.STRONG -> col.bar to col.onBar
+            Role.BLUE -> col.soft to col.face
+            Role.RED -> RED to col.face
+            Role.SOFT -> col.accent to col.onAccent
+        }
     }
 
-    private fun inkOf(role: Role, col: WidgetColors) = when (role) {
-        Role.BASE -> col.accentText
-        Role.PILL -> col.content
-        else -> col.face
+    /** Diamond and cookie outlines traced from the references: a radius that varies round the centre. */
+    private fun path(tile: Tile, r: RectF): Path = when (tile.shape) {
+        "stadium" -> Path().apply {
+            val k = min(r.width(), r.height()) / 2f
+            addRoundRect(r, k, k, Path.Direction.CW)
+        }
+        "diamond" -> polar(r) { a -> 1f + 0.0793f * cos(4 * a) - 0.004f * cos(12 * a) }
+        "cookie" -> polar(r) { a -> 1f + 0.0607f * cos(8 * a) - 0.0045f * cos(16 * a) }
+        else -> BarShapes.path(BarShapes.byId(tile.shape).polygon, r)
     }
 
-    private fun path(tile: Tile, r: RectF): Path = if (tile.shape == "stadium") Path().apply {
-        val k = min(r.width(), r.height()) / 2f
-        addRoundRect(r, k, k, Path.Direction.CW)
-    } else BarShapes.path(BarShapes.byId(tile.shape).polygon, r)
+    private fun polar(r: RectF, radius: (Float) -> Float): Path {
+        val n = 360
+        val rs = FloatArray(n) { radius((it * 2 * Math.PI / n).toFloat()) }
+        val k = min(r.width(), r.height()) / 2f / rs.max()
+        return Path().apply {
+            for (i in 0 until n) {
+                val a = (i * 2 * Math.PI / n).toFloat()
+                val x = r.centerX() + rs[i] * k * cos(a)
+                val y = r.centerY() + rs[i] * k * sin(a)
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
+        }
+    }
 
     override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap {
         val w = max(widthPx, 1)
@@ -82,19 +118,21 @@ abstract class SlotKind(
         val tiles = tiles(w.toFloat(), h.toFloat())
         val icons = iconIds(cfg)
         background(w.toFloat(), h.toFloat())?.let { b ->
-            paint.color = colorOf(b.role, col, cfg.palette)
+            paint.color = look(context, b.role, col, cfg.palette).first
             canvas.drawPath(path(b, b.rect), paint)
         }
         tiles.forEachIndexed { i, t ->
-            paint.color = colorOf(t.role, col, cfg.palette)
+            val (fill, ink) = look(context, t.role, col, cfg.palette)
+            paint.color = fill
             canvas.drawPath(path(t, t.rect), paint)
-            val ink = inkOf(t.role, col)
             val text = if (i == 0) label else null
             if (text != null) {
                 paint.color = ink
                 paint.textAlign = Paint.Align.CENTER
                 paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 paint.textSize = t.rect.height() * 0.34f
+                val tw = paint.measureText(text)
+                if (tw > t.rect.width() * 0.86f) paint.textSize *= t.rect.width() * 0.86f / tw
                 canvas.drawText(text, t.rect.centerX(), t.rect.centerY() - (paint.ascent() + paint.descent()) / 2f, paint)
             } else {
                 icons.getOrNull(i)?.let { ShortcutsRenderer.drawIcon(context, canvas, it, true, ink, t.rect) }
@@ -131,6 +169,8 @@ abstract class SlotKind(
     }
 }
 
+private val RED = 0xFFE46660.toInt()
+
 /** The apps the default buttons open. */
 object SearchIntents {
     private const val GOOGLE = "com.google.android.googlequicksearchbox"
@@ -160,7 +200,8 @@ object SearchIntents {
             val view = Intent(Intent.ACTION_VIEW, page).setPackage(pkg)
             when {
                 pkg.startsWith("com.android.chrome") || pkg.startsWith("com.chrome.") || pkg == "com.google.android.apps.chrome" ->
-                    list += view.putExtra("com.google.android.apps.chrome.EXTRA_OPEN_NEW_INCOGNITO_TAB", true)
+                    // Chrome's exported "new incognito tab" action; the URL extra is ignored for other apps
+                    list += Intent("org.chromium.chrome.browser.incognito.OPEN_PRIVATE_TAB").setPackage(pkg)
                 pkg.startsWith("org.mozilla.") -> list += view.putExtra("private_browsing_mode", true)
                 else -> list += view
             }
@@ -181,20 +222,30 @@ object SearchBarKind : SlotKind(SearchBarWidgetProvider::class.java, "Search", "
     override val customizable = false
     override val label = "Search"
 
-    override fun background(w: Float, h: Float) = Tile(RectF(0f, 0f, w, h), "stadium", Role.BASE)
+    /** The bar keeps the reference's proportions (588 x 120) and sits in the middle when the widget is taller. */
+    private fun bar(w: Float, h: Float): RectF {
+        val bh = min(h, w / (588f / 120f))
+        return RectF(0f, (h - bh) / 2f, w, (h + bh) / 2f)
+    }
+
+    override fun background(w: Float, h: Float) = Tile(bar(w, h), "stadium", Role.BASE)
 
     override fun tiles(w: Float, h: Float): List<Tile> {
-        val p = 0.2167f * h
-        val d = 0.5667f * h
-        val gc = 0.2042f * h
-        val c3 = RectF(w - p - d, p, w - p, h - p)
-        val c2 = RectF(c3.left - gc - d, p, c3.left - gc, h - p)
-        val c1 = RectF(c2.left - gc - d, p, c2.left - gc, h - p)
+        val b = bar(w, h)
+        val bh = b.height()
+        val p = 0.2167f * bh
+        val d = 0.5667f * bh
+        val gc = 0.2042f * bh
+        val top = b.top + p
+        val bottom = b.bottom - p
+        val c3 = RectF(w - p - d, top, w - p, bottom)
+        val c2 = RectF(c3.left - gc - d, top, c3.left - gc, bottom)
+        val c1 = RectF(c2.left - gc - d, top, c2.left - gc, bottom)
         val avail = max(c1.left - p, d)
         val pillW = min(0.73f * avail, max(avail - gc, d))
         return listOf(
-            Tile(RectF(p, p, p + pillW, h - p), "stadium", Role.PILL),
-            Tile(c1, "circle", Role.PRIMARY), Tile(c2, "circle", Role.SECONDARY), Tile(c3, "circle", Role.TERTIARY),
+            Tile(RectF(p, top, p + pillW, bottom), "stadium", Role.PILL),
+            Tile(c1, "circle", Role.GREEN), Tile(c2, "circle", Role.BLUE), Tile(c3, "circle", Role.RED),
         )
     }
 
@@ -223,9 +274,9 @@ object TilesTallKind : SlotKind(TilesTallWidgetProvider::class.java, "Quick tile
     override fun tiles(w: Float, h: Float): List<Tile> {
         val (g, cw, ch) = equalCells(w, h)
         return listOf(
-            Tile(RectF(0f, 0f, cw, h), "stadium", Role.BASE),
-            Tile(RectF(cw + g, 0f, w, ch), "diamond", Role.SECONDARY),
-            Tile(RectF(cw + g, ch + g, w, h), "cookie7", Role.PRIMARY),
+            Tile(RectF(0f, 0f, cw, h), "stadium", Role.STRONG),
+            Tile(RectF(cw + g, 0f, w, ch), "diamond", Role.BLUE),
+            Tile(RectF(cw + g, ch + g, w, h), "cookie", Role.SOFT),
         )
     }
 
@@ -241,9 +292,9 @@ object TilesWideKind : SlotKind(TilesWideWidgetProvider::class.java, "Quick tile
     override fun tiles(w: Float, h: Float): List<Tile> {
         val (g, cw, ch) = equalCells(w, h)
         return listOf(
-            Tile(RectF(0f, 0f, cw, ch), "circle", Role.SECONDARY),
-            Tile(RectF(cw + g, 0f, w, ch), "cookie7", Role.PRIMARY),
-            Tile(RectF(0f, ch + g, w, h), "stadium", Role.BASE),
+            Tile(RectF(0f, 0f, cw, ch), "circle", Role.BLUE),
+            Tile(RectF(cw + g, 0f, w, ch), "cookie", Role.SOFT),
+            Tile(RectF(0f, ch + g, w, h), "stadium", Role.STRONG),
         )
     }
 

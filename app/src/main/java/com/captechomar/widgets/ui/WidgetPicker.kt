@@ -477,22 +477,22 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
                 if (pair.size == 1) AppShortcutCard(Modifier.weight(1f).pageItem(1 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppShortcutKind) }
             }
         }
-        ShortcutsBarCard(kind, Modifier.pageItem(2 + folders.size)) {
-            val awm = android.appwidget.AppWidgetManager.getInstance(context)
-            if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, kind.providerClass), null, null)
-            else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
-        }
-        AppsBarCard(Modifier.pageItem(3 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppsBarKind) }
         fun pin(k: WidgetKind) {
             val awm = android.appwidget.AppWidgetManager.getInstance(context)
             if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, k.providerClass), null, null)
             else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
         }
-        SlotCard(com.captechomar.widgets.widgets.SearchBarKind, 588f / 120f, Modifier.fillMaxWidth().pageItem(4 + folders.size)) { pin(com.captechomar.widgets.widgets.SearchBarKind) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SlotCard(com.captechomar.widgets.widgets.TilesTallKind, 1f, Modifier.weight(1f).pageItem(5 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesTallKind) }
-            SlotCard(com.captechomar.widgets.widgets.TilesWideKind, 1f, Modifier.weight(1f).pageItem(6 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesWideKind) }
+            SlotCard(com.captechomar.widgets.widgets.TilesTallKind, 1f, Modifier.weight(1f).pageItem(2 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesTallKind) }
+            SlotCard(com.captechomar.widgets.widgets.TilesWideKind, 1f, Modifier.weight(1f).pageItem(2 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesWideKind) }
         }
+        ShortcutsBarCard(kind, Modifier.pageItem(3 + folders.size)) {
+            val awm = android.appwidget.AppWidgetManager.getInstance(context)
+            if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, kind.providerClass), null, null)
+            else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
+        }
+        AppsBarCard(Modifier.pageItem(4 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppsBarKind) }
+        SlotCard(com.captechomar.widgets.widgets.SearchBarKind, 588f / 120f, Modifier.fillMaxWidth().pageItem(5 + folders.size)) { pin(com.captechomar.widgets.widgets.SearchBarKind) }
         return
     }
     // the watch and earbuds shapes are squares: they sit side by side on one row, the others get a card each
