@@ -61,9 +61,9 @@ abstract class SlotKind(
     fun itemsOf(items: List<String>) = ShortcutsConfig(items.map { ShortcutItem(it) })
 
     /** Fill of a tile and the colour of what is drawn on it. On the wallpaper palette these are the exact shades of the references. */
-    internal fun look(context: Context, role: Role, col: WidgetColors, palette: String): Pair<Int, Int> {
+    internal fun look(context: Context, role: Role, col: WidgetColors, palette: String, adaptive: Boolean = false): Pair<Int, Int> {
         val dark = Palettes.isDark(context)
-        if (Palettes.isMaterialYou(context, palette)) {
+        if (!adaptive && Palettes.isMaterialYou(context, palette)) {
             fun sys(id: Int) = context.getColor(id)
             return when (role) {
                 Role.BASE -> col.container to col.accentText

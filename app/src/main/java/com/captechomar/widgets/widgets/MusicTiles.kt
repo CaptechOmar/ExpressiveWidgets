@@ -26,7 +26,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** What tapping a tile of a music layout does. */
-enum class Part { NONE, ART, PLAY, PREV, NEXT }
+enum class Part { NONE, ART, PLAY, BAND, PREV, NEXT }
 
 /** One shape of a music layout. A tile that is not [visible] only takes taps (and shows its glyph). */
 class MTile(val tile: Tile, val part: Part, val visible: Boolean = true)
@@ -42,10 +42,13 @@ abstract class MusicTilesKind(
     override val iconRes = R.drawable.kind_music
     override val customizable = false
     override val needsNotificationAccess = true
+    override val supportsArt = true
     override val defaultConfig = WidgetConfig(roundness = 1f, artRoundness = 1f, artColors = false)
 
     /** The tiles in a square of side [s] whose corner is at 0,0, drawn in this order. */
     abstract fun layout(s: Float): List<MTile>
+
+    /** Draws the cover over the whole band, which is the tile marked [Part.BAND]. */
 
     /** Extra drawing on top of the tiles (the player's progress line and time). */
     open fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {}
@@ -87,7 +90,8 @@ abstract class MusicTilesKind(
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val art = state?.art ?: ArtFallback.load(context, cfg.noArtMode)
-        val col = if (cfg.artColors && art != null) ArtColors.fromArt(art, Palettes.isDark(context)) else Palettes.resolve(context, cfg.palette)
+        val adaptive = cfg.artColors && art != null
+        val col = if (adaptive) ArtColors.fromArt(art!!, Palettes.isDark(context)) else Palettes.resolve(context, cfg.palette)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val playing = state?.playing == true
         val tiles = placed(w.toFloat(), h.toFloat())
@@ -96,15 +100,22 @@ abstract class MusicTilesKind(
 
         tiles.forEach { m ->
             val t = m.tile
-            val (fill, ink) = look(context, t.role, col, cfg.palette)
+            val (fill, ink) = look(context, t.role, col, cfg.palette, adaptive)
             val p: Path = path(t, t.rect)
             if (m.visible) {
                 paint.color = fill
                 canvas.drawPath(p, paint)
-                if (m.part == Part.ART || (m.part == Part.NONE && t.shape == "art")) Unit
             }
             when (m.part) {
                 Part.ART -> if (m.visible) drawArt(context, canvas, art, p, t.rect, col, fill, ink)
+                // the cover fills the whole band, with a light scrim so the controls on it read
+                Part.BAND -> {
+                    drawArt(context, canvas, art, p, t.rect, col, fill, ink)
+                    if (art != null) {
+                        paint.color = 0x59000000
+                        canvas.drawPath(p, paint)
+                    }
+                }
                 Part.PLAY -> drawGlyph(context, canvas, if (playing) R.drawable.ic_pause else R.drawable.ic_play, t.rect, ink, t.shape)
                 Part.PREV -> drawGlyph(context, canvas, R.drawable.ic_skip_previous, t.rect, ink, t.shape)
                 Part.NEXT -> drawGlyph(context, canvas, R.drawable.ic_skip_next, t.rect, ink, t.shape)
@@ -113,7 +124,7 @@ abstract class MusicTilesKind(
         }
         canvas.save()
         canvas.translate(origin.left, origin.top)
-        drawExtras(context, canvas, s, state?.copy(art = art), cfg) { role -> look(context, role, col, cfg.palette) }
+        drawExtras(context, canvas, s, state?.copy(art = art), cfg) { role -> look(context, role, col, cfg.palette, adaptive) }
         canvas.restore()
         return bmp
     }
@@ -152,7 +163,7 @@ abstract class MusicTilesKind(
         val placer = WidgetPlacer(context, widthDp, heightDp)
         placed(widthDp, heightDp).forEachIndexed { i, m ->
             val tap = when (m.part) {
-                Part.PLAY -> mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId, i)
+                Part.PLAY, Part.BAND -> mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId, i)
                 Part.PREV -> mediaAction(context, MediaActionReceiver.ACTION_PREVIOUS, widgetId, i)
                 Part.NEXT -> mediaAction(context, MediaActionReceiver.ACTION_NEXT, widgetId, i)
                 Part.ART -> openPlayer(context, widgetId, i)
@@ -206,30 +217,21 @@ object MusicBandKind : MusicTilesKind(MusicBandWidgetProvider::class.java, "Musi
         val g = GAP * s
         val c = (s - g) / 2f
         return listOf(
-            MTile(Tile(RectF(0f, 0f, s, c), "stadium", Role.BASE), Part.PLAY),
+            MTile(Tile(RectF(0f, 0f, s, c), "stadium", Role.BASE), Part.BAND),
             MTile(Tile(RectF(0f, c + g, c, s), "cookie12", Role.BLUE), Part.PREV),
             MTile(Tile(RectF(c + g, c + g, s, s), "cookie12", Role.BLUE), Part.NEXT),
         )
     }
 
     override fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
-        val g = GAP * s
-        val c = (s - g) / 2f
-        val (fill, accent) = ink(Role.BASE)
-        // the cover in a circle on the left of the band, and a big play or pause on its right
-        val d = c * 0.78f
-        val art = RectF(c * 0.14f, (c - d) / 2f, c * 0.14f + d, (c + d) / 2f)
-        val circle = Path().apply { addOval(art, Path.Direction.CW) }
-        drawArtOnTop(context, canvas, state?.art, circle, art, ink(Role.BASE).second, fill)
-        val big = RectF(s * 0.5f, c * 0.2f, s * 0.5f + c * 0.6f, c * 0.8f)
-        drawGlyph(context, canvas, if (state?.playing == true) R.drawable.ic_pause else R.drawable.ic_play, big, accent, "circle", 1.15f)
-    }
-
-    private fun drawArtOnTop(context: Context, canvas: Canvas, art: Bitmap?, shape: Path, r: RectF, ink: Int, fill: Int) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = ColorUtilsBlend.track(fill, ink)
-        canvas.drawPath(shape, paint)
-        drawArt(context, canvas, art, shape, r, WidgetColors(0, 0, 0, 0), fill, ink)
+        // one play or pause button on the cover, to the right of the middle
+        val c = (s - GAP * s) / 2f
+        val d = c * 0.62f
+        val r = RectF(s * 0.78f - d / 2f, c / 2f - d / 2f, s * 0.78f + d / 2f, c / 2f + d / 2f)
+        val (fill, glyph) = ink(Role.GREEN)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
+        canvas.drawOval(r, paint)
+        drawGlyph(context, canvas, if (state?.playing == true) R.drawable.ic_pause else R.drawable.ic_play, r, glyph, "circle", 0.5f)
     }
 }
 
@@ -254,7 +256,7 @@ object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "
         val cy = 0.638f * s
         return listOf(
             MTile(Tile(RectF(0f, 0f, s, s), "card", Role.BASE), Part.NONE),
-            MTile(Tile(RectF(0.066f * s, 0.077f * s, 0.926f * s, 0.483f * s), "stadium", Role.PILL), Part.PLAY),
+            MTile(Tile(RectF(0.066f * s, 0.077f * s, 0.926f * s, 0.483f * s), "stadium", Role.PILL), Part.BAND),
             MTile(Tile(circle(0.279f * s, cy, 0.144f * s), "circle", Role.BLUE), Part.PREV),
             MTile(Tile(circle(0.498f * s, cy, 0.185f * s), "cookie12", Role.GREEN), Part.PLAY),
             MTile(Tile(circle(0.718f * s, cy, 0.144f * s), "circle", Role.BLUE), Part.NEXT),
@@ -271,23 +273,19 @@ object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "
         val band = RectF(0.066f * s, 0.077f * s, 0.926f * s, 0.483f * s)
         val (bandFill, bandInk) = ink(Role.PILL)
         val accent = ink(Role.BASE).second
-        // the cover at the right end of the band, "Tap to play" or the title on its left
-        val d = band.height() * 0.8f
-        val art = RectF(band.right - d - band.height() * 0.12f, band.centerY() - d / 2f, band.right - band.height() * 0.12f, band.centerY() + d / 2f)
-        val circle = Path().apply { addOval(art, Path.Direction.CW) }
-        paint.color = ColorUtilsBlend.track(bandFill, bandInk)
-        canvas.drawPath(circle, paint)
-        drawArt(context, canvas, state?.art, circle, art, WidgetColors(0, 0, 0, 0), bandFill, bandInk)
-        paint.color = bandInk
+        // "Tap to play" or the title, centred on the cover that fills the band
+        paint.color = if (state?.art != null) 0xFFFFFFFF.toInt() else bandInk
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        paint.textSize = s * 0.062f
+        paint.textSize = s * 0.066f
+        if (state?.art != null) paint.setShadowLayer(s * 0.012f, 0f, 0f, 0x99000000.toInt())
         val label = if (state?.playing == true && state.title.isNotBlank()) state.title else "Tap to play"
-        val room = art.left - band.left - band.height() * 0.2f
+        val room = band.width() * 0.8f
         var shown = label
         while (shown.length > 3 && paint.measureText(shown) > room) shown = shown.dropLast(2)
         if (shown != label) shown = shown.trimEnd() + "…"
-        canvas.drawText(shown, band.left + room / 2f + band.height() * 0.1f, band.centerY() - (paint.ascent() + paint.descent()) / 2f, paint)
+        canvas.drawText(shown, band.centerX(), band.centerY() - (paint.ascent() + paint.descent()) / 2f, paint)
+        paint.clearShadowLayer()
 
         // wavy progress up to the thumb, a plain track after it
         val x0 = 0.11f * s
@@ -314,6 +312,7 @@ object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "
             wave.lineTo(x, y + amp * sin(2.0 * PI * (x - x0) / lam).toFloat())
         }
         canvas.drawPath(wave, line)
+        paint.color = accent
         paint.color = accent
         canvas.drawCircle(tx, y, s * 0.022f, paint)
 

@@ -77,13 +77,14 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
     }
 
     var artVersion by remember { mutableStateOf(0) }
-    val preview = remember(cfg, hasPermission, notificationAccess, artVersion) { kind.render(context, cfg, 900, 230) }
+    val square = kind is com.captechomar.widgets.widgets.MusicTilesKind
+    val preview = remember(cfg, hasPermission, notificationAccess, artVersion) { if (square) kind.render(context, cfg, 600, 600) else kind.render(context, cfg, 900, 230) }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Image(
             bitmap = preview.asImageBitmap(),
             contentDescription = "Widget preview",
-            modifier = Modifier.fillMaxWidth().aspectRatio(900f / 230f),
+            modifier = if (square) Modifier.fillMaxWidth(0.7f).aspectRatio(1f) else Modifier.fillMaxWidth().aspectRatio(900f / 230f),
         )
 
         Section("Colors") {
@@ -121,7 +122,7 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
         }
 
         // Shape settings are whole numbers so the same shape can be typed in on another widget.
-        Section("Shape") {
+        if (!square) Section("Shape") {
             NumberSlider(
                 label = if (kind.supportsArt) "Widget roundness" else "Roundness",
                 value = (cfg.roundness * 100).roundToInt(),
