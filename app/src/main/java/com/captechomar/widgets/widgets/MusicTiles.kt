@@ -433,8 +433,8 @@ object MusicSlantKind : MusicTilesKind(MusicSlantWidgetProvider::class.java, "Mu
         return listOf(
             MTile(Tile(circleAt(68.4f * k, 68.1f * k, 88f * k), "circle", Role.BASE), Part.PREV),
             MTile(Tile(circleAt(278.5f * k, 278.2f * k, 87f * k), "circle", Role.BASE), Part.NEXT),
-            MTile(Tile(circleAt(278.6f * k, 68.6f * k, 102f * k), "circle", Role.LIGHT), Part.PLAY),
-            MTile(Tile(circleAt(70f * k, 279f * k, 102f * k), "circle", Role.BASE), Part.ART),
+            MTile(Tile(circleAt(261.4f * k, 87.9f * k, 141f * k), "circle", Role.LIGHT), Part.PLAY),
+            MTile(Tile(circleAt(89.6f * k, 260.3f * k, 141f * k), "circle", Role.BASE), Part.ART),
         )
     }
 
@@ -449,8 +449,8 @@ object MusicSlantKind : MusicTilesKind(MusicSlantWidgetProvider::class.java, "Mu
         val k = s / 349f
         // text runs up the pill, on its upper-left side, starting beside the cover
         canvas.tilted(s / 2f, s / 2f, -45f) {
-            text(this, state?.title?.ifBlank { null } ?: "Not playing", s / 2f - 108f * k, s / 2f - 50f * k, 17f * k, ink(Role.BASE).second, true, Paint.Align.LEFT, 200f * k)
-            text(this, state?.artist.orEmpty(), s / 2f - 108f * k, s / 2f - 29f * k, 15f * k, ink(Role.BASE).second and 0x00FFFFFF or 0xCC000000.toInt(), false, Paint.Align.LEFT, 200f * k)
+            text(this, state?.title?.ifBlank { null } ?: "Not playing", s / 2f - 34.5f * k, s / 2f - 11f * k, 17f * k, ink(Role.BASE).second, true, Paint.Align.LEFT, 82f * k)
+            text(this, state?.artist.orEmpty(), s / 2f - 34.5f * k, s / 2f + 10f * k, 15f * k, ink(Role.BASE).second and 0x00FFFFFF or 0xCC000000.toInt(), false, Paint.Align.LEFT, 82f * k)
         }
     }
 }
