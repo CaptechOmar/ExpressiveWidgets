@@ -48,7 +48,9 @@ abstract class MusicTilesKind(
     /** The tiles in a square of side [s] whose corner is at 0,0, drawn in this order. */
     abstract fun layout(s: Float): List<MTile>
 
-    /** Draws the cover over the whole band, which is the tile marked [Part.BAND]. */
+    /** With colours from the album art, a layout can give a tile the colours of another role. */
+    open fun adaptiveRole(role: Role): Role = role
+
 
     /** Extra drawing on top of the tiles (the player's progress line and time). */
     open fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {}
@@ -100,7 +102,7 @@ abstract class MusicTilesKind(
 
         tiles.forEach { m ->
             val t = m.tile
-            val (fill, ink) = look(context, t.role, col, cfg.palette, adaptive)
+            val (fill, ink) = look(context, if (adaptive) adaptiveRole(t.role) else t.role, col, cfg.palette, adaptive)
             val p: Path = path(t, t.rect)
             if (m.visible) {
                 paint.color = fill
@@ -227,8 +229,9 @@ object MusicBandKind : MusicTilesKind(MusicBandWidgetProvider::class.java, "Musi
         // the big outlined play (or pause) of the reference, bare on the cover and right of the middle
         val c = (s - GAP * s) / 2f
         val d = c * 0.8f
-        val r = RectF(s * 0.72f - d / 2f, c / 2f - d / 2f, s * 0.72f + d / 2f, c / 2f + d / 2f)
-        val color = if (state?.art != null) 0xFFFFFFFF.toInt() else ink(Role.BASE).second
+        val r = RectF(s / 2f - d / 2f, c / 2f - d / 2f, s / 2f + d / 2f, c / 2f + d / 2f)
+        val adaptive = cfg.artColors && state?.art != null
+        val color = if (adaptive) ink(Role.BLUE).first else if (state?.art != null) 0xFFFFFFFF.toInt() else ink(Role.BASE).second
         drawGlyph(context, canvas, if (state?.playing == true) R.drawable.ic_pause else R.drawable.ic_play, r, color, "circle", 1f)
     }
 }
@@ -249,6 +252,9 @@ object MusicDuoKind : MusicTilesKind(MusicDuoWidgetProvider::class.java, "Music 
 
 /** A card with a play band, previous, play and next buttons, a wavy progress line and the time (fourth picture). */
 object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "Music player", "A card with the controls, progress and time.") {
+    // with colours from the album art the play button matches previous and next, so it can't vanish into the card
+    override fun adaptiveRole(role: Role) = if (role == Role.GREEN) Role.BLUE else role
+
     override fun layout(s: Float): List<MTile> {
         fun circle(cx: Float, cy: Float, d: Float) = RectF(cx - d / 2f, cy - d / 2f, cx + d / 2f, cy + d / 2f)
         val cy = 0.638f * s
@@ -270,7 +276,8 @@ object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val band = RectF(0.066f * s, 0.077f * s, 0.926f * s, 0.483f * s)
         val (bandFill, bandInk) = ink(Role.PILL)
-        val accent = ink(Role.BASE).second
+        val adaptive = cfg.artColors && state?.art != null
+        val accent = if (adaptive) ink(Role.BLUE).first else ink(Role.BASE).second
         // "Tap to play" or the title, centred on the cover that fills the band
         paint.color = if (state?.art != null) 0xFFFFFFFF.toInt() else bandInk
         paint.textAlign = Paint.Align.CENTER
