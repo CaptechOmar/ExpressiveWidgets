@@ -485,7 +485,8 @@ object MusicStackKind : MusicTilesKind(MusicStackWidgetProvider::class.java, "Mu
         val k = s / 319f
         return listOf(
             MTile(Tile(circleAt(50f * k, 55f * k, 90f * k), "circle", Role.STRONG), Part.PREV),
-            MTile(Tile(RectF(56f * k, 97f * k, 264f * k, 352f * k), "stadium", Role.LIGHT), Part.NONE),
+            // the pill runs the whole height; the cover sits over its top end and leaves a thin rim of it above
+            MTile(Tile(RectF(56f * k, 2f * k, 264f * k, 350f * k), "stadium", Role.LIGHT), Part.NONE),
             MTile(Tile(circleAt(162f * k, 104f * k, 185f * k), "circle", Role.BASE), Part.ART),
             MTile(Tile(circleAt(242f * k, 45f * k, 90f * k), "circle", Role.BLUEDARK), Part.NEXT),
             MTile(Tile(RectF(2f * k, 247f * k, 108f * k, 350f * k), "rsquare", Role.DEEP), Part.PLAY),
