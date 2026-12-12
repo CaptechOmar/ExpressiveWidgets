@@ -105,7 +105,7 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
             NoArtSection(cfg.noArtMode, onMode = { cfg = cfg.copy(noArtMode = it) }, onChanged = { artVersion++ })
         }
 
-        if (square) {
+        if (kind === com.captechomar.widgets.widgets.MusicBlobKind) {
             var picking by remember { mutableStateOf(false) }
             Section("Shape") {
                 FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="99dp" android:height="110dp" android:viewportWidth="319.00" android:viewportHeight="352.00">
+    <path android:pathData="M5.00,55.00 a45.00,45.00 0 1 0 90.00,0 a45.00,45.00 0 1 0 -90.00,0 Z" android:fillColor="@android:color/system_accent1_600" />
+    <path android:pathData="M160.00,2.00 H160.00 A104.00,104.00 0 0 1 264.00,106.00 V246.00 A104.00,104.00 0 0 1 160.00,350.00 H160.00 A104.00,104.00 0 0 1 56.00,246.00 V106.00 A104.00,104.00 0 0 1 160.00,2.00 Z" android:fillColor="@android:color/system_accent1_200" />
+    <path android:pathData="M69.50,104.00 a92.50,92.50 0 1 0 185.00,0 a92.50,92.50 0 1 0 -185.00,0 Z" android:fillColor="@android:color/system_accent3_600" />
+    <path android:pathData="M108.35,85.50 a31.45,31.45 0 1 0 62.90,0 a31.45,31.45 0 1 0 -62.90,0 Z" android:fillColor="@android:color/system_accent1_200" />
+    <path android:pathData="M197.00,45.00 a45.00,45.00 0 1 0 90.00,0 a45.00,45.00 0 1 0 -90.00,0 Z" android:fillColor="@android:color/system_accent3_800" />
+    <path android:pathData="Z Z" android:fillColor="@android:color/system_accent1_200" />
+    <path android:pathData="M117.00,220.00 H203.00 A7.00,7.00 0 0 1 210.00,227.00 V227.00 A7.00,7.00 0 0 1 203.00,234.00 H117.00 A7.00,7.00 0 0 1 110.00,227.00 V227.00 A7.00,7.00 0 0 1 117.00,220.00 Z" android:fillColor="@android:color/system_accent2_800" />
+    <path android:pathData="M130.00,243.00 H190.00 A5.00,5.00 0 0 1 195.00,248.00 V248.00 A5.00,5.00 0 0 1 190.00,253.00 H130.00 A5.00,5.00 0 0 1 125.00,248.00 V248.00 A5.00,5.00 0 0 1 130.00,243.00 Z" android:fillColor="@android:color/system_accent2_800" />
+    <path android:pathData="M29.56,247.00 H80.44 A27.56,27.56 0 0 1 108.00,274.56 V322.44 A27.56,27.56 0 0 1 80.44,350.00 H29.56 A27.56,27.56 0 0 1 2.00,322.44 V274.56 A27.56,27.56 0 0 1 29.56,247.00 Z" android:fillColor="@android:color/system_accent1_800" />
+    <path android:pathData="Z" android:fillColor="@android:color/system_accent1_200" />
+</vector>

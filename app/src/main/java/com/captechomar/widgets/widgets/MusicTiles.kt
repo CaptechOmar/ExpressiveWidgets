@@ -58,6 +58,9 @@ abstract class MusicTilesKind(
     /** The text on the band tile, for layouts that have one. */
     open val hasBandText: Boolean get() = false
 
+    /** Only the blob layout lets the shape of its scalloped circles be changed in the settings. */
+    open val shapeable: Boolean get() = false
+
     /** Width over height of the layout; it sits in the middle of the widget at the largest size that fits. */
     open val aspect: Float get() = 1f
 
@@ -91,7 +94,7 @@ abstract class MusicTilesKind(
         return layout(b.width()).map { m ->
             val r = RectF(m.tile.rect).apply { offset(b.left, b.top) }
             // the scalloped circles take the shape picked in the settings
-            val shape = if (m.tile.shape == "scallop" && cfg != null) cfg.cookieShape else m.tile.shape
+            val shape = if (m.tile.shape == "scallop" && cfg != null && shapeable) cfg.cookieShape else m.tile.shape
             MTile(Tile(r, shape, m.tile.role), m.part, m.visible)
         }
     }
@@ -238,6 +241,8 @@ abstract class MusicTilesKind(
 
 /** A scalloped circle with the cover, a pill with previous and next on it and a play circle (first picture). */
 object MusicBlobKind : MusicTilesKind(MusicBlobWidgetProvider::class.java, "Music blob", "A scalloped cover with previous, next and play on top.") {
+    override val shapeable = true
+
     override fun layout(s: Float): List<MTile> {
         val pill = RectF(0.507f * s, 0.056f * s, 0.948f * s, 0.280f * s)
         val mid = pill.centerX()
