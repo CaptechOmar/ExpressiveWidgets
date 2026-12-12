@@ -399,9 +399,9 @@ object MusicCardKind : MusicTilesKind(MusicCardWidgetProvider::class.java, "Musi
         return listOf(
             MTile(Tile(RectF(0f, 0f, s, 193f * k), "card19", Role.BASE), Part.NONE),
             MTile(Tile(RectF(13f * k, 13f * k, 161f * k, 98f * k), "stadium", Role.BASE), Part.ART),
-            MTile(Tile(circleAt(216f * k, 136f * k, 64f * k), "circle", Role.BASE), Part.PLAY),
-            MTile(Tile(circleAt(266f * k, 86.5f * k, 48f * k), "circle", Role.LIGHT), Part.PREV, visible = false),
-            MTile(Tile(circleAt(303f * k, 53.5f * k, 48f * k), "circle", Role.LIGHT), Part.NEXT, visible = false),
+            MTile(Tile(circleAt(214.2f * k, 136f * k, 64f * k), "circle", Role.BASE), Part.PLAY),
+            MTile(Tile(circleAt(262.4f * k, 87.6f * k, 48f * k), "circle", Role.LIGHT), Part.PREV, visible = false),
+            MTile(Tile(circleAt(299.4f * k, 53.5f * k, 48f * k), "circle", Role.LIGHT), Part.NEXT, visible = false),
         )
     }
 
