@@ -224,14 +224,12 @@ object MusicBandKind : MusicTilesKind(MusicBandWidgetProvider::class.java, "Musi
     }
 
     override fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
-        // one play or pause button on the cover, to the right of the middle
+        // the big outlined play (or pause) of the reference, bare on the cover and right of the middle
         val c = (s - GAP * s) / 2f
-        val d = c * 0.62f
-        val r = RectF(s * 0.78f - d / 2f, c / 2f - d / 2f, s * 0.78f + d / 2f, c / 2f + d / 2f)
-        val (fill, glyph) = ink(Role.GREEN)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
-        canvas.drawOval(r, paint)
-        drawGlyph(context, canvas, if (state?.playing == true) R.drawable.ic_pause else R.drawable.ic_play, r, glyph, "circle", 0.5f)
+        val d = c * 0.8f
+        val r = RectF(s * 0.72f - d / 2f, c / 2f - d / 2f, s * 0.72f + d / 2f, c / 2f + d / 2f)
+        val color = if (state?.art != null) 0xFFFFFFFF.toInt() else ink(Role.BASE).second
+        drawGlyph(context, canvas, if (state?.playing == true) R.drawable.ic_pause else R.drawable.ic_play, r, color, "circle", 1f)
     }
 }
 
