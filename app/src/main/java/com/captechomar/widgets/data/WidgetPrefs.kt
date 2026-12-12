@@ -17,6 +17,8 @@ data class WidgetConfig(
     val deviceAddresses: List<String> = emptyList(),
     /** Corner roundness of the album art, 0..1 (music widget). */
     val artRoundness: Float = 1f,
+    /** The shape of the scalloped circles of the square music widgets: "scallop" (the traced default) or a Material shape id. */
+    val cookieShape: String = "scallop",
     /** Take the widget colors from the album art when there is one (music widget). */
     val artColors: Boolean = true,
     /** Height multiplier for the music widget, 0.6..1.6. */
@@ -107,6 +109,7 @@ object WidgetPrefs {
             roundness = sp.getFloat("${widgetId}_roundness", defaults.roundness),
             deviceAddresses = readDevices(sp, widgetId),
             artRoundness = sp.getFloat("${widgetId}_art_roundness", defaults.artRoundness),
+            cookieShape = sp.getString("${widgetId}_cookie_shape", defaults.cookieShape) ?: defaults.cookieShape,
             artColors = sp.getBoolean("${widgetId}_art_colors", defaults.artColors),
             heightScale = sp.getFloat("${widgetId}_height_scale", defaults.heightScale),
             noArtMode = sp.getString("${widgetId}_no_art", defaults.noArtMode) ?: defaults.noArtMode,
@@ -130,6 +133,7 @@ object WidgetPrefs {
             .putString("${widgetId}_palette", cfg.palette)
             .putFloat("${widgetId}_roundness", cfg.roundness)
             .putFloat("${widgetId}_art_roundness", cfg.artRoundness)
+            .putString("${widgetId}_cookie_shape", cfg.cookieShape)
             .putBoolean("${widgetId}_art_colors", cfg.artColors)
             .putFloat("${widgetId}_height_scale", cfg.heightScale)
             .putString("${widgetId}_no_art", cfg.noArtMode)

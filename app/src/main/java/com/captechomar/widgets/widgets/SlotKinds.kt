@@ -102,7 +102,7 @@ abstract class SlotKind(
         }
         "diamond" -> polar(r) { a -> 1f + 0.0793f * cos(4 * a) - 0.004f * cos(12 * a) }
         // the music widgets' scalloped circle, measured from the reference: 12 lobes, 3.35 % deep
-        "cookie12" -> polar(r) { a -> 1f + 0.0335f * cos(12 * a) }
+        "scallop" -> polar(r) { a -> 1f + 0.0335f * cos(12 * a) }
         "cookie" -> polar(r) { a -> 1f + 0.0607f * cos(8 * a) - 0.0045f * cos(16 * a) }
         else -> BarShapes.path(BarShapes.byId(tile.shape).polygon, r)
     }

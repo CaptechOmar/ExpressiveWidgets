@@ -157,7 +157,7 @@ fun AppsBarConfigPanel(widgetId: Int, kind: AppsBarKind, saveLabel: String, onSa
 /** Every Material Expressive shape, to pick the background of one app. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ShapePickerDialog(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun ShapePickerDialog(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit, defaultId: String? = null) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 48.dp),
@@ -169,7 +169,9 @@ private fun ShapePickerDialog(selected: String, onPick: (String) -> Unit, onDism
                     GridCells.Adaptive(84.dp), Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(BarShapes.all, key = { it.id }) { s ->
+                    // the first tile is the widget's own default shape, drawn as the 12-lobed cookie it is traced from
+                    val entries = if (defaultId == null) BarShapes.all else listOf(BarShapes.Entry(defaultId, "Default", BarShapes.all.first { it.id == "cookie12" }.polygon)) + BarShapes.all
+                    items(entries, key = { it.id }) { s ->
                         val on = s.id == selected
                         Column(
                             Modifier.clip(RoundedCornerShape(20.dp)).clickable { onPick(s.id) }.padding(6.dp),

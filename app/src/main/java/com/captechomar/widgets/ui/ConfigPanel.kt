@@ -105,6 +105,21 @@ fun ConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved: () 
             NoArtSection(cfg.noArtMode, onMode = { cfg = cfg.copy(noArtMode = it) }, onChanged = { artVersion++ })
         }
 
+        if (square) {
+            var picking by remember { mutableStateOf(false) }
+            Section("Shape") {
+                FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Scalloped circle shape: " + (com.captechomar.widgets.widgets.BarShapes.all.firstOrNull { it.id == cfg.cookieShape }?.name ?: "Default"))
+                }
+                Text("Changes the scalloped circles of this widget to any Material Expressive shape.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (picking) ShapePickerDialog(
+                selected = cfg.cookieShape, defaultId = "scallop",
+                onPick = { cfg = cfg.copy(cookieShape = it); picking = false },
+                onDismiss = { picking = false },
+            )
+        }
+
         if (kind is BatteryCardKind) {
             Section("Fit") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -63,11 +63,13 @@ abstract class MusicTilesKind(
         return RectF((w - s) / 2f, (h - s) / 2f, (w + s) / 2f, (h + s) / 2f)
     }
 
-    private fun placed(w: Float, h: Float): List<MTile> {
+    private fun placed(w: Float, h: Float, cfg: WidgetConfig? = null): List<MTile> {
         val b = box(w, h)
         return layout(b.width()).map { m ->
             val r = RectF(m.tile.rect).apply { offset(b.left, b.top) }
-            MTile(Tile(r, m.tile.shape, m.tile.role), m.part, m.visible)
+            // the scalloped circles take the shape picked in the settings
+            val shape = if (m.tile.shape == "scallop" && cfg != null) cfg.cookieShape else m.tile.shape
+            MTile(Tile(r, shape, m.tile.role), m.part, m.visible)
         }
     }
 
@@ -96,7 +98,7 @@ abstract class MusicTilesKind(
         val col = if (adaptive) ArtColors.fromArt(art!!, Palettes.isDark(context)) else Palettes.resolve(context, cfg.palette)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val playing = state?.playing == true
-        val tiles = placed(w.toFloat(), h.toFloat())
+        val tiles = placed(w.toFloat(), h.toFloat(), cfg)
         val s = min(w, h).toFloat()
         val origin = box(w.toFloat(), h.toFloat())
 
@@ -118,9 +120,9 @@ abstract class MusicTilesKind(
                         canvas.drawPath(p, paint)
                     }
                 }
-                Part.PLAY -> drawGlyph(context, canvas, if (playing) R.drawable.ic_pause else R.drawable.ic_play, t.rect, ink, t.shape)
-                Part.PREV -> drawGlyph(context, canvas, R.drawable.ic_skip_previous, t.rect, ink, t.shape)
-                Part.NEXT -> drawGlyph(context, canvas, R.drawable.ic_skip_next, t.rect, ink, t.shape)
+                Part.PLAY -> drawGlyph(context, canvas, if (playing) R.drawable.ic_pause else R.drawable.ic_play, t.rect, ink, t.shape, glyphScale(t.shape))
+                Part.PREV -> drawGlyph(context, canvas, R.drawable.ic_skip_previous, t.rect, ink, t.shape, glyphScale(t.shape))
+                Part.NEXT -> drawGlyph(context, canvas, R.drawable.ic_skip_next, t.rect, ink, t.shape, glyphScale(t.shape))
                 Part.NONE -> Unit
             }
         }
@@ -129,6 +131,12 @@ abstract class MusicTilesKind(
         drawExtras(context, canvas, s, state?.copy(art = art), cfg) { role -> look(context, role, col, cfg.palette, adaptive) }
         canvas.restore()
         return bmp
+    }
+
+    /** Keeps a glyph inside spiky or narrow shapes. */
+    private fun glyphScale(shape: String): Float {
+        val e = BarShapes.all.firstOrNull { it.id == shape } ?: return 0.5f
+        return 0.5f * min(1f, BarShapes.innerRadius(e.polygon) / 0.46f)
     }
 
     protected fun drawArt(context: Context, canvas: Canvas, art: Bitmap?, shape: Path, r: RectF, col: WidgetColors, fill: Int, ink: Int) {
@@ -163,7 +171,7 @@ abstract class MusicTilesKind(
     override fun bindClicks(context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float) {
         views.removeAllViews(R.id.overlay)
         val placer = WidgetPlacer(context, widthDp, heightDp)
-        placed(widthDp, heightDp).forEachIndexed { i, m ->
+        placed(widthDp, heightDp, cfg).forEachIndexed { i, m ->
             val tap = when (m.part) {
                 Part.PLAY, Part.BAND -> mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId, i)
                 Part.PREV -> mediaAction(context, MediaActionReceiver.ACTION_PREVIOUS, widgetId, i)
@@ -204,7 +212,7 @@ object MusicBlobKind : MusicTilesKind(MusicBlobWidgetProvider::class.java, "Musi
         val pill = RectF(0.507f * s, 0.056f * s, 0.948f * s, 0.280f * s)
         val mid = pill.centerX()
         return listOf(
-            MTile(Tile(RectF(0f, 0f, s, s), "cookie12", Role.BASE), Part.ART),
+            MTile(Tile(RectF(0f, 0f, s, s), "scallop", Role.BASE), Part.ART),
             MTile(Tile(pill, "stadium", Role.GREEN), Part.NONE),
             MTile(Tile(RectF(pill.left, pill.top, mid, pill.bottom), "stadium", Role.GREEN), Part.PREV, visible = false),
             MTile(Tile(RectF(mid, pill.top, pill.right, pill.bottom), "stadium", Role.GREEN), Part.NEXT, visible = false),
@@ -220,8 +228,8 @@ object MusicBandKind : MusicTilesKind(MusicBandWidgetProvider::class.java, "Musi
         val c = (s - g) / 2f
         return listOf(
             MTile(Tile(RectF(0f, 0f, s, c), "stadium", Role.BASE), Part.BAND),
-            MTile(Tile(RectF(0f, c + g, c, s), "cookie12", Role.BLUE), Part.PREV),
-            MTile(Tile(RectF(c + g, c + g, s, s), "cookie12", Role.BLUE), Part.NEXT),
+            MTile(Tile(RectF(0f, c + g, c, s), "scallop", Role.BLUE), Part.PREV),
+            MTile(Tile(RectF(c + g, c + g, s, s), "scallop", Role.BLUE), Part.NEXT),
         )
     }
 
@@ -244,8 +252,8 @@ object MusicDuoKind : MusicTilesKind(MusicDuoWidgetProvider::class.java, "Music 
         return listOf(
             MTile(Tile(RectF(0f, 0f, c, c), "circle", Role.BASE), Part.ART),
             MTile(Tile(RectF(c + g, 0f, s, c), "circle", Role.GREEN), Part.PLAY),
-            MTile(Tile(RectF(0f, c + g, c, s), "cookie12", Role.BLUE), Part.PREV),
-            MTile(Tile(RectF(c + g, c + g, s, s), "cookie12", Role.BLUE), Part.NEXT),
+            MTile(Tile(RectF(0f, c + g, c, s), "scallop", Role.BLUE), Part.PREV),
+            MTile(Tile(RectF(c + g, c + g, s, s), "scallop", Role.BLUE), Part.NEXT),
         )
     }
 }
@@ -262,7 +270,7 @@ object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "
             MTile(Tile(RectF(0f, 0f, s, s), "card", Role.BASE), Part.NONE),
             MTile(Tile(RectF(0.066f * s, 0.077f * s, 0.926f * s, 0.483f * s), "stadium", Role.PILL), Part.BAND),
             MTile(Tile(circle(0.279f * s, cy, 0.144f * s), "circle", Role.BLUE), Part.PREV),
-            MTile(Tile(circle(0.498f * s, cy, 0.185f * s), "cookie12", Role.GREEN), Part.PLAY),
+            MTile(Tile(circle(0.498f * s, cy, 0.185f * s), "scallop", Role.GREEN), Part.PLAY),
             MTile(Tile(circle(0.718f * s, cy, 0.144f * s), "circle", Role.BLUE), Part.NEXT),
         )
     }
