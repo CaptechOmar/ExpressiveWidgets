@@ -503,13 +503,15 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
     } else WidgetVariants.of(kind).forEach { v ->
         val last = rows.lastOrNull()
         if (v.kind is BatteryCardKind && last != null && last.first().kind is BatteryCardKind) rows[rows.lastIndex] = last + v
+        else if (v.kind is com.captechomar.widgets.widgets.MusicTilesKind && last != null && last.size == 1 && last.first().kind is com.captechomar.widgets.widgets.MusicTilesKind) rows[rows.lastIndex] = last + v
         else rows += listOf(v)
     }
     rows.forEachIndexed { i, row ->
         if (row.size == 1) {
             val variant = row[0]
             Container(Modifier.pageItem(1 + i).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // the Music page shows pictures only
+                if (kind !== com.captechomar.widgets.widgets.MusicKind) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(variant.title, style = MaterialTheme.typography.titleLarge)
                     Text(variant.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -521,7 +523,7 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
                 row.forEachIndexed { n, variant ->
                     Container(Modifier.weight(1f).pageItem(1 + i + n).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
                         // on the Goals page the card is named after the widget, not the shape
-                        Text(if (kind === SavingsKind) (variant.kind ?: kind).title else variant.title, style = MaterialTheme.typography.titleLarge)
+                        if (kind !== com.captechomar.widgets.widgets.MusicKind) Text(if (kind === SavingsKind) (variant.kind ?: kind).title else variant.title, style = MaterialTheme.typography.titleLarge)
                         VariantPreview(kind, variant, fill = true)
                     }
                 }
@@ -536,7 +538,7 @@ private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant, fill: Boole
     val context = LocalContext.current
     // the drawing, watch and earbuds widgets are squares: shown at their own size, not stretched over the whole card
     val shown = variant.kind ?: kind
-    val square = shown === DrawingKind || shown === BatteryWatchKind || shown === BatteryBudsKind
+    val square = shown === DrawingKind || shown === BatteryWatchKind || shown === BatteryBudsKind || shown is com.captechomar.widgets.widgets.MusicTilesKind
     // savings and counter sit side by side on the Goals page, so they are drawn tall, like the card on the Widgets tab
     val tall = fill && (shown === SavingsKind || shown === CounterKind)
     val w = if (square || tall) 480 else 960

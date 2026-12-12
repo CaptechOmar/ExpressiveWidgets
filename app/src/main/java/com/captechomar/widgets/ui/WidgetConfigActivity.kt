@@ -74,6 +74,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         else if (kind === CounterKind) CounterConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === DrawingKind) DrawingConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === ShortcutsKind) ShortcutsConfigPanel(widgetId, kind, "Done", onSaved)
+                        else if (kind is com.captechomar.widgets.widgets.MusicTilesKind) PalettePanel(widgetId, kind, 1f, "Done", onSaved)
                         else if (kind is com.captechomar.widgets.widgets.SlotKind && kind.customizable) ShortcutsConfigPanel(widgetId, kind, "Done", onSaved, aspect = 1f, fixed = true)
                         else if (kind is com.captechomar.widgets.widgets.SlotKind) PalettePanel(widgetId, kind, 588f / 120f, "Done", onSaved)
                         else if (kind is FolderKind) FolderConfigPanel(widgetId, kind, "Done", onSaved)

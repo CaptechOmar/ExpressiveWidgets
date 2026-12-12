@@ -7,6 +7,14 @@
     <string name="widget_battery_watch_desc">A watch with its name and charge</string>
     <string name="widget_battery_buds_name">Buds battery</string>
     <string name="widget_battery_buds_desc">Earbuds with their name and charge</string>
+    <string name="widget_music_blob_name">Music blob</string>
+    <string name="widget_music_blob_desc">A scalloped cover with previous, next and play</string>
+    <string name="widget_music_band_name">Music band</string>
+    <string name="widget_music_band_desc">A wide play band with previous and next</string>
+    <string name="widget_music_duo_name">Music duo</string>
+    <string name="widget_music_duo_desc">Cover and play on top, previous and next under them</string>
+    <string name="widget_music_player_name">Music player</string>
+    <string name="widget_music_player_desc">The controls, a progress line and the time</string>
     <string name="widget_music_name">Music</string>
     <string name="widget_music_desc">Album art with play, previous and next controls</string>
     <string name="widget_savings_name">Savings</string>

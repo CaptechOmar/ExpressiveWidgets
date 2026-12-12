@@ -13,7 +13,17 @@ data class MusicState(
     val packageName: String?,
     val playing: Boolean,
     val art: Bitmap?,
-)
+    /** Where the track was when it was last saved, how long it is, and when that was (the position moves on from there while playing). */
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val savedAt: Long = 0,
+) {
+    /** The position now, moved on by the time since it was saved when the track is playing. */
+    fun positionNow(): Long {
+        val p = positionMs + if (playing && savedAt > 0) System.currentTimeMillis() - savedAt else 0L
+        return if (durationMs > 0) p.coerceIn(0L, durationMs) else p.coerceAtLeast(0L)
+    }
+}
 
 /** Last known playback state, written by [MediaListenerService] and read when drawing the widget. */
 object MusicStore {
@@ -30,6 +40,10 @@ object MusicStore {
             .putString("pkg", packageName)
             .putBoolean("playing", playing)
             .apply()
+    }
+
+    fun saveProgress(context: Context, positionMs: Long, durationMs: Long) {
+        sp(context).edit().putLong("pos", positionMs).putLong("dur", durationMs).putLong("pos_at", System.currentTimeMillis()).apply()
     }
 
     /** Nothing is playing any more; the last track stays visible but is no longer shown as playing. */
@@ -69,6 +83,9 @@ object MusicStore {
             packageName = sp.getString("pkg", null),
             playing = sp.getBoolean("playing", false),
             art = art,
+            positionMs = sp.getLong("pos", 0L),
+            durationMs = sp.getLong("dur", 0L),
+            savedAt = sp.getLong("pos_at", 0L),
         )
     }
 }

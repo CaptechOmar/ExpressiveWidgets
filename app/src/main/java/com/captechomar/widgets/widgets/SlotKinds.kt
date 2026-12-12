@@ -36,7 +36,7 @@ class Tile(val rect: RectF, val shape: String, val role: Role)
 abstract class SlotKind(
     override val providerClass: Class<*>, override val title: String, override val description: String,
 ) : WidgetKind {
-    override val iconRes = R.drawable.kind_shortcuts
+    override val iconRes: Int get() = R.drawable.kind_shortcuts
     override val layoutRes = R.layout.widget_folder
     abstract fun tiles(w: Float, h: Float): List<Tile>
 
@@ -54,13 +54,14 @@ abstract class SlotKind(
 
     /** True when the icons and actions can be changed in the settings. */
     open val customizable: Boolean get() = true
+
     /** The text drawn on the first tile, if any. */
     open val label: String? get() = null
 
     fun itemsOf(items: List<String>) = ShortcutsConfig(items.map { ShortcutItem(it) })
 
     /** Fill of a tile and the colour of what is drawn on it. On the wallpaper palette these are the exact shades of the references. */
-    private fun look(context: Context, role: Role, col: WidgetColors, palette: String): Pair<Int, Int> {
+    internal fun look(context: Context, role: Role, col: WidgetColors, palette: String): Pair<Int, Int> {
         val dark = Palettes.isDark(context)
         if (Palettes.isMaterialYou(context, palette)) {
             fun sys(id: Int) = context.getColor(id)
@@ -90,12 +91,18 @@ abstract class SlotKind(
     }
 
     /** Diamond and cookie outlines traced from the references: a radius that varies round the centre. */
-    private fun path(tile: Tile, r: RectF): Path = when (tile.shape) {
+    internal fun path(tile: Tile, r: RectF): Path = when (tile.shape) {
         "stadium" -> Path().apply {
             val k = min(r.width(), r.height()) / 2f
             addRoundRect(r, k, k, Path.Direction.CW)
         }
+        "card" -> Path().apply {
+            val k = min(r.width(), r.height()) * 0.14f
+            addRoundRect(r, k, k, Path.Direction.CW)
+        }
         "diamond" -> polar(r) { a -> 1f + 0.0793f * cos(4 * a) - 0.004f * cos(12 * a) }
+        // the music widgets' scalloped circle, measured from the reference: 12 lobes, 3.35 % deep
+        "cookie12" -> polar(r) { a -> 1f + 0.0335f * cos(12 * a) }
         "cookie" -> polar(r) { a -> 1f + 0.0607f * cos(8 * a) - 0.0045f * cos(16 * a) }
         else -> BarShapes.path(BarShapes.byId(tile.shape).polygon, r)
     }
@@ -115,7 +122,7 @@ abstract class SlotKind(
         }
     }
 
-    override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap {
+    open override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap {
         val w = max(widthPx, 1)
         val h = max(heightPx, 1)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -149,7 +156,7 @@ abstract class SlotKind(
     }
 
     /** A picture of tile [t] in white, used for its pressed highlight. */
-    private fun mask(t: Tile): Bitmap {
+    internal fun mask(t: Tile): Bitmap {
         val ratio = t.rect.width() / t.rect.height()
         val bw = if (ratio >= 1f) 128 else max((128 * ratio).toInt(), 8)
         val bh = if (ratio >= 1f) max((128 / ratio).toInt(), 8) else 128
@@ -158,7 +165,7 @@ abstract class SlotKind(
         return bmp
     }
 
-    override fun bindClicks(context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float) {
+    open override fun bindClicks(context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float) {
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         views.removeAllViews(R.id.overlay)
         val placer = WidgetPlacer(context, widthDp, heightDp)

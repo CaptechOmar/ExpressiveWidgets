@@ -10,7 +10,7 @@ abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvi
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         // the music widget depends on the media listener; reconnect it if the phone dropped it
-        if (kind === MusicKind) com.captechomar.widgets.music.MediaAccess.requestRebind(context)
+        if (kind === MusicKind || kind is MusicTilesKind) com.captechomar.widgets.music.MediaAccess.requestRebind(context)
         appWidgetIds.forEach { WidgetUpdater.update(context, kind, it) }
     }
 
@@ -58,6 +58,14 @@ class BatteryWatchWidgetProvider : BaseWidgetProvider(BatteryWatchKind) {
 class BatteryBudsWidgetProvider : BaseWidgetProvider(BatteryBudsKind)
 
 class MusicWidgetProvider : BaseWidgetProvider(MusicKind)
+
+class MusicBlobWidgetProvider : BaseWidgetProvider(MusicBlobKind)
+
+class MusicBandWidgetProvider : BaseWidgetProvider(MusicBandKind)
+
+class MusicDuoWidgetProvider : BaseWidgetProvider(MusicDuoKind)
+
+class MusicPlayerWidgetProvider : BaseWidgetProvider(MusicPlayerKind)
 
 class SavingsWidgetProvider : BaseWidgetProvider(SavingsKind)
 

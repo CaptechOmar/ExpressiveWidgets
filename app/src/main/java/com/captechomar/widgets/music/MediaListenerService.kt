@@ -232,6 +232,25 @@ class MediaListenerService : NotificationListenerService() {
         return null
     }
 
+    /** While something plays, the player widget's time and progress line are redrawn every few seconds. */
+    private var ticking = false
+    private val tickRunnable = Runnable {
+        ticking = false
+        if (tracked.any { isPlaying(it) }) {
+            WidgetUpdater.updateKind(this, com.captechomar.widgets.widgets.MusicPlayerKind)
+            scheduleTick(true)
+        }
+    }
+
+    private fun scheduleTick(playing: Boolean) {
+        if (!playing || ticking) return
+        val awm = android.appwidget.AppWidgetManager.getInstance(this)
+        val any = awm.getAppWidgetIds(android.content.ComponentName(this, com.captechomar.widgets.widgets.MusicPlayerKind.providerClass)).isNotEmpty()
+        if (!any) return
+        ticking = true
+        handler.postDelayed(tickRunnable, 3000)
+    }
+
     private fun refresh() {
         try {
             refreshNow()
@@ -317,7 +336,12 @@ class MediaListenerService : NotificationListenerService() {
         MusicDiag.refresh(this, "$pkg · \"$title\" · ${if (isPlaying(controller)) "playing" else "not playing"}")
         MusicDiag.cover(this, source)
         MusicStore.save(this, title, artist, pkg, isPlaying(controller))
+        MusicStore.saveProgress(
+            this, controller.playbackState?.position?.takeIf { it >= 0 } ?: 0L,
+            md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,
+        )
         WidgetUpdater.updateKind(this, MusicKind)
+        scheduleTick(isPlaying(controller))
     }
 
     private fun artUri(md: MediaMetadata): String? =

@@ -32,6 +32,7 @@ object WidgetVariants {
         BatteryKind -> battery
         BatteryWatchKind -> battery.filter { it.kind === BatteryWatchKind }
         BatteryBudsKind -> battery.filter { it.kind === BatteryBudsKind }
+        is MusicTilesKind -> music.filter { it.kind === kind }
         // the Goals page: the wavy savings and counter widgets side by side, nothing else for now
         SavingsKind -> listOf(savings.first(), counter.first())
         CounterKind -> counter
@@ -43,12 +44,10 @@ object WidgetVariants {
     fun hasPicker(kind: WidgetKind) = of(kind).isNotEmpty()
 
     private val music: List<WidgetVariant> = MusicKind.defaultConfig.let { base ->
-        listOf(
-            WidgetVariant("rounded", "Rounded", "The classic bar with soft corners.", base),
-            WidgetVariant("pill", "Pill", "Fully round ends and a round album art.", base.copy(roundness = 1f, artRoundness = 1f)),
-            WidgetVariant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f, artRoundness = 0.4f)),
-            WidgetVariant("square", "Square", "Sharp corners, like a strip of tiles.", base.copy(roundness = 0f, artRoundness = 0f)),
-        )
+        // the bar first, then the four square layouts; the page shows pictures only
+        listOf(WidgetVariant("rounded", "Rounded", "", base)) + WidgetKinds.musicTiles.map {
+            WidgetVariant(it.javaClass.simpleName, it.title, it.description, it.defaultConfig, kind = it)
+        }
     }
 
     private val battery: List<WidgetVariant> = BatteryKind.defaultConfig.let { base ->
@@ -98,6 +97,7 @@ object WidgetVariants {
         BatteryKind -> BatteryRenderer.render(context, config, width, height, others = BatteryRenderer.SAMPLE_OTHERS)
         BatteryWatchKind -> BatteryRenderer.renderWatch(context, config, width, height, BatteryRenderer.Single("Your watch name", 75))
         BatteryBudsKind -> BatteryRenderer.renderBuds(context, config, width, height, BatteryRenderer.Single("Your Buds Name", 75))
+        is MusicTilesKind -> kind.renderPreview(context, config, width, height)
         else -> kind.render(context, config, width, height)
     }
 
@@ -151,7 +151,7 @@ object WidgetVariants {
         when (kind) {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
             SavingsKind, CounterKind -> ceil(width * 110f / 250f).toInt()
-            DrawingKind, BatteryWatchKind, BatteryBudsKind -> width
+            DrawingKind, BatteryWatchKind, BatteryBudsKind, is MusicTilesKind -> width
             WeatherKind -> ceil(width * 110f / 250f).toInt()
             ShortcutsKind -> ceil(width * 290f / 960f).toInt()
             else -> ceil(width * 56f / 250f).toInt()

@@ -196,7 +196,10 @@ object WidgetKinds {
     val folders: List<FolderKind> = listOf(FolderTriangleKind, FolderSquareKind, FolderFlowerKind)
 
     /** Widgets that are offered on another widget's picker page instead of having a card of their own. */
-    val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind)
+    /** The other layouts of the music widget, on the Music page. */
+    val musicTiles: List<MusicTilesKind> = listOf(MusicBlobKind, MusicBandKind, MusicDuoKind, MusicPlayerKind)
+
+    val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind) + musicTiles
 
     fun byProvider(className: String?): WidgetKind? = (all + extra).firstOrNull { it.providerClass.name == className }
 }

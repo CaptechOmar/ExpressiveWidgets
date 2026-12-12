@@ -23,7 +23,9 @@ object WidgetUpdater {
             update(app, awm, kind, id)
         }
         // the watch and earbuds widgets show battery levels too
-        if (kind === BatteryKind) WidgetKinds.extra.forEach { updateKind(app, it) }
+        if (kind === BatteryKind) WidgetKinds.extra.forEach { if (it !is MusicTilesKind) updateKind(app, it) }
+        // the other music layouts show the same track
+        if (kind === MusicKind) WidgetKinds.musicTiles.forEach { updateKind(app, it) }
     }
 
     fun update(context: Context, kind: WidgetKind, widgetId: Int) {
