@@ -58,9 +58,29 @@ abstract class MusicTilesKind(
     /** The text on the band tile, for layouts that have one. */
     open val hasBandText: Boolean get() = false
 
+    /** Width over height of the layout; it sits in the middle of the widget at the largest size that fits. */
+    open val aspect: Float get() = 1f
+
     private fun box(w: Float, h: Float): RectF {
-        val s = min(w, h)
-        return RectF((w - s) / 2f, (h - s) / 2f, (w + s) / 2f, (h + s) / 2f)
+        val bw = min(w, h * aspect)
+        val bh = bw / aspect
+        return RectF((w - bw) / 2f, (h - bh) / 2f, (w + bw) / 2f, (h + bh) / 2f)
+    }
+
+    /** Drawn under the tiles (a tilted pill, say), in the layout's own coordinates. */
+    open fun drawUnder(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {}
+
+    protected fun text(canvas: Canvas, str: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean, align: Paint.Align, maxWidth: Float, shadow: Boolean = false) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = color
+        p.textAlign = align
+        p.typeface = Typeface.create(if (bold) "sans-serif-medium" else "sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        p.textSize = size
+        if (shadow) p.setShadowLayer(size * 0.25f, 0f, 0f, 0x99000000.toInt())
+        var shown = str
+        while (shown.length > 3 && p.measureText(shown) > maxWidth) shown = shown.dropLast(2)
+        if (shown != str) shown = shown.trimEnd() + "…"
+        canvas.drawText(shown, x, y - (p.ascent() + p.descent()) / 2f, p)
     }
 
     private fun placed(w: Float, h: Float, cfg: WidgetConfig? = null): List<MTile> {
@@ -83,8 +103,9 @@ abstract class MusicTilesKind(
     /** The picture on the Music page: a sample time when no track is known. */
     fun renderPreview(context: Context, cfg: WidgetConfig, w: Int, h: Int): Bitmap {
         val live = MusicStore.load(context)
-        val state = if (live != null && live.durationMs > 0) live
+        val base = if (live != null && live.durationMs > 0) live
         else (live ?: MusicState("", "", null, false, null)).copy(positionMs = 125_000L, durationMs = 204_000L)
+        val state = base.copy(title = base.title.ifBlank { "Seasons" }, artist = base.artist.ifBlank { "Rival" })
         return draw(context, cfg, w, h, state)
     }
 
@@ -99,8 +120,12 @@ abstract class MusicTilesKind(
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val playing = state?.playing == true
         val tiles = placed(w.toFloat(), h.toFloat(), cfg)
-        val s = min(w, h).toFloat()
         val origin = box(w.toFloat(), h.toFloat())
+        val s = origin.width()
+        canvas.save()
+        canvas.translate(origin.left, origin.top)
+        drawUnder(context, canvas, s, state?.copy(art = art), cfg) { role -> look(context, role, col, cfg.palette, adaptive) }
+        canvas.restore()
 
         tiles.forEach { m ->
             val t = m.tile
@@ -343,4 +368,128 @@ private fun RectF.square(): RectF {
 /** A colour between a tile and its ink, for the quiet parts (a cover placeholder, the unplayed track). */
 private object ColorUtilsBlend {
     fun track(base: Int, ink: Int): Int = androidx.core.graphics.ColorUtils.blendARGB(base, ink, 0.22f)
+}
+
+private fun circleAt(cx: Float, cy: Float, d: Float) = RectF(cx - d / 2f, cy - d / 2f, cx + d / 2f, cy + d / 2f)
+
+private fun Canvas.tilted(cx: Float, cy: Float, degrees: Float, draw: Canvas.() -> Unit) {
+    save()
+    rotate(degrees, cx, cy)
+    draw()
+    restore()
+}
+
+private fun Canvas.fillPill(rect: RectF, color: Int) {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    drawRoundRect(rect, min(rect.width(), rect.height()) / 2f, min(rect.width(), rect.height()) / 2f, p)
+}
+
+/** A rounded card: the cover and the title on the left, a tilted pill with play, previous and next on the right. */
+object MusicCardKind : MusicTilesKind(MusicCardWidgetProvider::class.java, "Music card", "A cover and title with a tilted pill of controls.") {
+    override val aspect = 349f / 193f
+
+    override fun layout(s: Float): List<MTile> {
+        val k = s / 349f
+        return listOf(
+            MTile(Tile(RectF(0f, 0f, s, 193f * k), "card19", Role.BASE), Part.NONE),
+            MTile(Tile(RectF(13f * k, 13f * k, 161f * k, 98f * k), "stadium", Role.BASE), Part.ART),
+            MTile(Tile(circleAt(216f * k, 136f * k, 64f * k), "circle", Role.BASE), Part.PLAY),
+            MTile(Tile(circleAt(266f * k, 86.5f * k, 48f * k), "circle", Role.LIGHT), Part.PREV, visible = false),
+            MTile(Tile(circleAt(303f * k, 53.5f * k, 48f * k), "circle", Role.LIGHT), Part.NEXT, visible = false),
+        )
+    }
+
+    override fun adaptiveRole(role: Role) = role
+
+    override fun drawUnder(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
+        val k = s / 349f
+        val cx = 253.6f * k
+        val cy = 96.3f * k
+        // the tilted pill goes under the buttons, and is cut off by the card
+        canvas.save()
+        canvas.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, s, 193f * k), 0.19f * 193f * k, 0.19f * 193f * k, Path.Direction.CW) })
+        canvas.tilted(cx, cy, -45f) { fillPill(RectF(cx - 94.5f * k, cy - 39f * k, cx + 94.5f * k, cy + 39f * k), ink(Role.LIGHT).first) }
+        canvas.restore()
+    }
+
+    override fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
+        val k = s / 349f
+        val title = state?.title?.ifBlank { null } ?: "Not playing"
+        text(canvas, title, 87f * k, 125f * k, 14.5f * k, ink(Role.LIGHT).first, true, Paint.Align.CENTER, 140f * k)
+        text(canvas, state?.artist.orEmpty(), 87f * k, 144f * k, 13.5f * k, ink(Role.BASE).second and 0x00FFFFFF or 0xCC000000.toInt(), false, Paint.Align.CENTER, 140f * k)
+    }
+}
+
+/** A big tilted pill with the title along it, the cover and play at its ends, previous and next in the corners. */
+object MusicSlantKind : MusicTilesKind(MusicSlantWidgetProvider::class.java, "Music slant", "A tilted pill with the cover, title and controls at its ends.") {
+    override fun layout(s: Float): List<MTile> {
+        val k = s / 349f
+        return listOf(
+            MTile(Tile(circleAt(68.4f * k, 68.1f * k, 88f * k), "circle", Role.BASE), Part.PREV),
+            MTile(Tile(circleAt(278.5f * k, 278.2f * k, 87f * k), "circle", Role.BASE), Part.NEXT),
+            MTile(Tile(circleAt(278.6f * k, 68.6f * k, 102f * k), "circle", Role.LIGHT), Part.PLAY),
+            MTile(Tile(circleAt(70f * k, 279f * k, 102f * k), "circle", Role.BASE), Part.ART),
+        )
+    }
+
+    override fun drawUnder(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
+        val k = s / 349f
+        canvas.tilted(s / 2f, s / 2f, -45f) {
+            fillPill(RectF(s / 2f - 210.5f * k, s / 2f - 88f * k, s / 2f + 210.5f * k, s / 2f + 88f * k), ink(Role.BASE).first)
+        }
+    }
+
+    override fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
+        val k = s / 349f
+        // text runs up the pill, on its upper-left side, starting beside the cover
+        canvas.tilted(s / 2f, s / 2f, -45f) {
+            text(this, state?.title?.ifBlank { null } ?: "Not playing", s / 2f - 108f * k, s / 2f - 50f * k, 17f * k, ink(Role.BASE).second, true, Paint.Align.LEFT, 200f * k)
+            text(this, state?.artist.orEmpty(), s / 2f - 108f * k, s / 2f - 29f * k, 15f * k, ink(Role.BASE).second and 0x00FFFFFF or 0xCC000000.toInt(), false, Paint.Align.LEFT, 200f * k)
+        }
+    }
+}
+
+/** A tall pill with the cover over most of it, the title on the cover's lower edge and play at the bottom. */
+object MusicTallKind : MusicTilesKind(MusicTallWidgetProvider::class.java, "Music tall", "A tall cover with the controls around it.") {
+    override val aspect = 306f / 361f
+
+    override fun layout(s: Float): List<MTile> {
+        val k = s / 306f
+        return listOf(
+            MTile(Tile(circleAt(48f * k, 63f * k, 92f * k), "circle", Role.STRONG), Part.PREV),
+            MTile(Tile(circleAt(258f * k, 63f * k, 92f * k), "circle", Role.STRONG), Part.NEXT),
+            MTile(Tile(RectF(46f * k, 0f, 255f * k, 361f * k), "stadium", Role.BASE), Part.NONE),
+            MTile(Tile(RectF(50f * k, 4f * k, 252f * k, 270f * k), "stadium", Role.BASE), Part.ART),
+            MTile(Tile(circleAt(150.5f * k, 317f * k, 68f * k), "circle", Role.LIGHT), Part.PLAY),
+        )
+    }
+
+    override fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
+        val k = s / 306f
+        text(canvas, state?.title?.ifBlank { null } ?: "Not playing", 150.5f * k, 238f * k, 17f * k, ink(Role.LIGHT).first, true, Paint.Align.CENTER, 190f * k, shadow = true)
+        text(canvas, state?.artist.orEmpty(), 150.5f * k, 259f * k, 15f * k, 0xEEFFFFFF.toInt(), false, Paint.Align.CENTER, 190f * k, shadow = true)
+    }
+}
+
+/** A light tall pill, the cover as a circle over its top, the title below it and play in a rounded square. */
+object MusicStackKind : MusicTilesKind(MusicStackWidgetProvider::class.java, "Music stack", "A light pill with a round cover and a square play button.") {
+    override val aspect = 319f / 352f
+
+    override fun layout(s: Float): List<MTile> {
+        val k = s / 319f
+        return listOf(
+            MTile(Tile(circleAt(50f * k, 55f * k, 90f * k), "circle", Role.STRONG), Part.PREV),
+            MTile(Tile(RectF(56f * k, 97f * k, 264f * k, 352f * k), "stadium", Role.LIGHT), Part.NONE),
+            MTile(Tile(circleAt(162f * k, 104f * k, 185f * k), "circle", Role.BASE), Part.ART),
+            MTile(Tile(circleAt(242f * k, 45f * k, 90f * k), "circle", Role.BLUEDARK), Part.NEXT),
+            MTile(Tile(RectF(2f * k, 247f * k, 108f * k, 350f * k), "rsquare", Role.DEEP), Part.PLAY),
+        )
+    }
+
+    override fun drawExtras(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {
+        val k = s / 319f
+        val dark = ink(Role.LIGHT).second
+        text(canvas, state?.title?.ifBlank { null } ?: "Not playing", 170f * k, 228f * k, 17f * k, dark, true, Paint.Align.CENTER, 170f * k)
+        text(canvas, state?.artist.orEmpty(), 170f * k, 249f * k, 15f * k, dark and 0x00FFFFFF or 0xCC000000.toInt(), false, Paint.Align.CENTER, 170f * k)
+    }
 }

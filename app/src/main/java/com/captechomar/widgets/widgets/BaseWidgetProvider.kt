@@ -67,6 +67,14 @@ class MusicDuoWidgetProvider : BaseWidgetProvider(MusicDuoKind)
 
 class MusicPlayerWidgetProvider : BaseWidgetProvider(MusicPlayerKind)
 
+class MusicCardWidgetProvider : BaseWidgetProvider(MusicCardKind)
+
+class MusicSlantWidgetProvider : BaseWidgetProvider(MusicSlantKind)
+
+class MusicTallWidgetProvider : BaseWidgetProvider(MusicTallKind)
+
+class MusicStackWidgetProvider : BaseWidgetProvider(MusicStackKind)
+
 class SavingsWidgetProvider : BaseWidgetProvider(SavingsKind)
 
 class ShortcutsWidgetProvider : BaseWidgetProvider(ShortcutsKind)

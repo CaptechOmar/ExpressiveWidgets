@@ -15,6 +15,14 @@
     <string name="widget_music_duo_desc">Cover and play on top, previous and next under them</string>
     <string name="widget_music_player_name">Music player</string>
     <string name="widget_music_player_desc">The controls, a progress line and the time</string>
+    <string name="widget_music_card_name">Music card</string>
+    <string name="widget_music_card_desc">A cover and title with a tilted pill of controls</string>
+    <string name="widget_music_slant_name">Music slant</string>
+    <string name="widget_music_slant_desc">A tilted pill with the cover, title and controls</string>
+    <string name="widget_music_tall_name">Music tall</string>
+    <string name="widget_music_tall_desc">A tall cover with the controls around it</string>
+    <string name="widget_music_stack_name">Music stack</string>
+    <string name="widget_music_stack_desc">A light pill with a round cover and a square play button</string>
     <string name="widget_music_name">Music</string>
     <string name="widget_music_desc">Album art with play, previous and next controls</string>
     <string name="widget_savings_name">Savings</string>

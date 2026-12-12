@@ -151,6 +151,54 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.MusicCardWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_music_card_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/music_card_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.MusicSlantWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_music_slant_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/music_slant_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.MusicTallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_music_tall_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/music_tall_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.MusicStackWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_music_stack_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/music_stack_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widgets.SavingsWidgetProvider"
             android:exported="true"
             android:label="@string/widget_savings_name">

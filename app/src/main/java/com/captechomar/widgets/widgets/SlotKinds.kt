@@ -23,7 +23,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Which colour a tile of a [SlotKind] widget has. */
-enum class Role { BASE, PILL, GREEN, BLUE, RED, STRONG, SOFT, TERT }
+enum class Role { BASE, PILL, GREEN, BLUE, RED, STRONG, SOFT, TERT, LIGHT, DEEP, BLUEDARK }
 
 /** One shape of a [SlotKind] widget: where it is, its shape ("stadium" or a [BarShapes] id) and its colour. */
 class Tile(val rect: RectF, val shape: String, val role: Role)
@@ -74,6 +74,13 @@ abstract class SlotKind(
                 // the app's own tertiary colour, as on the Shortcuts card in the widget list
                 Role.TERT ->
                     appScheme(context, dark).let { it.tertiary.toArgb() to it.onTertiary.toArgb() }
+                Role.LIGHT -> col.accentText to col.container
+                Role.DEEP ->
+                    if (dark) sys(android.R.color.system_accent1_800) to sys(android.R.color.system_accent1_200)
+                    else sys(android.R.color.system_accent1_200) to sys(android.R.color.system_accent1_900)
+                Role.BLUEDARK ->
+                    if (dark) sys(android.R.color.system_accent3_800) to sys(android.R.color.system_accent3_100)
+                    else sys(android.R.color.system_accent3_200) to sys(android.R.color.system_accent3_900)
                 Role.STRONG ->
                     if (dark) sys(android.R.color.system_accent1_600) to sys(android.R.color.system_accent1_200)
                     else sys(android.R.color.system_accent1_300) to sys(android.R.color.system_accent1_900)
@@ -87,6 +94,8 @@ abstract class SlotKind(
             Role.BLUE -> col.soft to col.face
             Role.RED -> RED to col.face
             Role.SOFT, Role.TERT -> col.accent to col.onAccent
+            Role.LIGHT -> col.accentText to col.container
+            Role.DEEP, Role.BLUEDARK -> col.container to col.accentText
         }
     }
 
@@ -94,6 +103,14 @@ abstract class SlotKind(
     internal fun path(tile: Tile, r: RectF): Path = when (tile.shape) {
         "stadium" -> Path().apply {
             val k = min(r.width(), r.height()) / 2f
+            addRoundRect(r, k, k, Path.Direction.CW)
+        }
+        "card19" -> Path().apply {
+            val k = min(r.width(), r.height()) * 0.19f
+            addRoundRect(r, k, k, Path.Direction.CW)
+        }
+        "rsquare" -> Path().apply {
+            val k = min(r.width(), r.height()) * 0.26f
             addRoundRect(r, k, k, Path.Direction.CW)
         }
         "card" -> Path().apply {

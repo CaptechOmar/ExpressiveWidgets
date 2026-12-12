@@ -197,7 +197,7 @@ object WidgetKinds {
 
     /** Widgets that are offered on another widget's picker page instead of having a card of their own. */
     /** The other layouts of the music widget, on the Music page. */
-    val musicTiles: List<MusicTilesKind> = listOf(MusicBlobKind, MusicBandKind, MusicDuoKind, MusicPlayerKind)
+    val musicTiles: List<MusicTilesKind> = listOf(MusicBlobKind, MusicBandKind, MusicDuoKind, MusicPlayerKind, MusicCardKind, MusicSlantKind, MusicTallKind, MusicStackKind)
 
     val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind) + musicTiles
 
