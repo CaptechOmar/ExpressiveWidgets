@@ -58,6 +58,12 @@ abstract class MusicTilesKind(
     /** The text on the band tile, for layouts that have one. */
     open val hasBandText: Boolean get() = false
 
+    /** Tapping the empty parts of the widget opens the player that is playing. */
+    open val blankOpensPlayer: Boolean get() = false
+
+    /** Tapping the band opens the player instead of playing and pausing (the card with the title on its cover). */
+    open val bandOpensPlayer: Boolean get() = false
+
     /** Only the blob layout lets the shape of its scalloped circles be changed in the settings. */
     open val shapeable: Boolean get() = false
 
@@ -203,10 +209,12 @@ abstract class MusicTilesKind(
 
     override fun bindClicks(context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float) {
         views.removeAllViews(R.id.overlay)
+        if (blankOpensPlayer) views.setOnClickPendingIntent(R.id.widget_root, openPlayer(context, widgetId, 19))
         val placer = WidgetPlacer(context, widthDp, heightDp)
         placed(widthDp, heightDp, cfg).forEachIndexed { i, m ->
             val tap = when (m.part) {
-                Part.PLAY, Part.BAND -> mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId, i)
+                Part.BAND -> if (bandOpensPlayer) openPlayer(context, widgetId, i) else mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId, i)
+                Part.PLAY -> mediaAction(context, MediaActionReceiver.ACTION_PLAY_PAUSE, widgetId, i)
                 Part.PREV -> mediaAction(context, MediaActionReceiver.ACTION_PREVIOUS, widgetId, i)
                 Part.NEXT -> mediaAction(context, MediaActionReceiver.ACTION_NEXT, widgetId, i)
                 Part.ART -> openPlayer(context, widgetId, i)
@@ -297,6 +305,8 @@ object MusicDuoKind : MusicTilesKind(MusicDuoWidgetProvider::class.java, "Music 
 object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "Music player", "A card with the controls, progress and time.") {
     // with colours from the album art the play button matches previous and next, so it can't vanish into the card
     override fun adaptiveRole(role: Role) = if (role == Role.GREEN) Role.BLUE else role
+    override val blankOpensPlayer get() = true
+    override val bandOpensPlayer get() = true
 
     override fun layout(s: Float): List<MTile> {
         fun circle(cx: Float, cy: Float, d: Float) = RectF(cx - d / 2f, cy - d / 2f, cx + d / 2f, cy + d / 2f)
@@ -327,7 +337,7 @@ object MusicPlayerKind : MusicTilesKind(MusicPlayerWidgetProvider::class.java, "
         paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         paint.textSize = s * 0.066f
         if (state?.art != null) paint.setShadowLayer(s * 0.012f, 0f, 0f, 0x99000000.toInt())
-        val label = if (state?.playing == true && state.title.isNotBlank()) state.title else "Tap to play"
+        val label = state?.title?.takeIf { it.isNotBlank() } ?: "Tap to play"
         val room = band.width() * 0.8f
         var shown = label
         while (shown.length > 3 && paint.measureText(shown) > room) shown = shown.dropLast(2)
@@ -396,6 +406,7 @@ private fun Canvas.fillPill(rect: RectF, color: Int) {
 
 /** A rounded card: the cover and the title on the left, a tilted pill with play, previous and next on the right. */
 object MusicCardKind : MusicTilesKind(MusicCardWidgetProvider::class.java, "Music card", "A cover and title with a tilted pill of controls.") {
+    override val blankOpensPlayer get() = true
     override val aspect = 349f / 193f
     override val underAfter = 1
 
@@ -433,6 +444,7 @@ object MusicCardKind : MusicTilesKind(MusicCardWidgetProvider::class.java, "Musi
 
 /** A big tilted pill with the title along it, the cover and play at its ends, previous and next in the corners. */
 object MusicSlantKind : MusicTilesKind(MusicSlantWidgetProvider::class.java, "Music slant", "A tilted pill with the cover, title and controls at its ends.") {
+    override val blankOpensPlayer get() = true
     override fun layout(s: Float): List<MTile> {
         val k = s / 349f
         return listOf(
@@ -462,6 +474,7 @@ object MusicSlantKind : MusicTilesKind(MusicSlantWidgetProvider::class.java, "Mu
 
 /** A tall pill with the cover over most of it, the title on the cover's lower edge and play at the bottom. */
 object MusicTallKind : MusicTilesKind(MusicTallWidgetProvider::class.java, "Music tall", "A tall cover with the controls around it.") {
+    override val blankOpensPlayer get() = true
     override val aspect = 306f / 361f
 
     override fun layout(s: Float): List<MTile> {
@@ -484,6 +497,7 @@ object MusicTallKind : MusicTilesKind(MusicTallWidgetProvider::class.java, "Musi
 
 /** A light tall pill, the cover as a circle over its top, the title below it and play in a rounded square. */
 object MusicStackKind : MusicTilesKind(MusicStackWidgetProvider::class.java, "Music stack", "A light pill with a round cover and a square play button.") {
+    override val blankOpensPlayer get() = true
     override val aspect = 319f / 352f
 
     override fun layout(s: Float): List<MTile> {
