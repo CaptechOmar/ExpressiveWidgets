@@ -63,6 +63,13 @@ abstract class SlotKind(
     /** Fill of a tile and the colour of what is drawn on it. On the wallpaper palette these are the exact shades of the references. */
     internal fun look(context: Context, role: Role, col: WidgetColors, palette: String, adaptive: Boolean = false): Pair<Int, Int> {
         val dark = Palettes.isDark(context)
+        if (adaptive) when (role) {
+            // colours made from the cover define only container, track and content; these roles are built from them
+            Role.LIGHT -> return col.content to col.container
+            Role.DEEP, Role.BLUEDARK -> return col.track to col.content
+            Role.BASE -> return col.container to col.content
+            else -> Unit
+        }
         if (!adaptive && Palettes.isMaterialYou(context, palette)) {
             fun sys(id: Int) = context.getColor(id)
             return when (role) {

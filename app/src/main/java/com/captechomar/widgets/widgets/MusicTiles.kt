@@ -68,6 +68,9 @@ abstract class MusicTilesKind(
     }
 
     /** Drawn under the tiles (a tilted pill, say), in the layout's own coordinates. */
+    /** How many tiles are drawn before [drawUnder] (a card goes first, then the tilted pill, then the buttons). */
+    open val underAfter: Int get() = 0
+
     open fun drawUnder(context: Context, canvas: Canvas, s: Float, state: MusicState?, cfg: WidgetConfig, ink: (Role) -> Pair<Int, Int>) {}
 
     protected fun text(canvas: Canvas, str: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean, align: Paint.Align, maxWidth: Float, shadow: Boolean = false) {
@@ -124,10 +127,12 @@ abstract class MusicTilesKind(
         val s = origin.width()
         canvas.save()
         canvas.translate(origin.left, origin.top)
-        drawUnder(context, canvas, s, state?.copy(art = art), cfg) { role -> look(context, role, col, cfg.palette, adaptive) }
         canvas.restore()
+        val under = { canvas.save(); canvas.translate(origin.left, origin.top); drawUnder(context, canvas, s, state?.copy(art = art), cfg) { role -> look(context, role, col, cfg.palette, adaptive) }; canvas.restore() }
+        if (underAfter == 0) under()
 
-        tiles.forEach { m ->
+        tiles.forEachIndexed { index, m ->
+            if (index == underAfter && underAfter > 0) under()
             val t = m.tile
             val (fill, ink) = look(context, if (adaptive) adaptiveRole(t.role) else t.role, col, cfg.palette, adaptive)
             val p: Path = path(t, t.rect)
@@ -387,6 +392,7 @@ private fun Canvas.fillPill(rect: RectF, color: Int) {
 /** A rounded card: the cover and the title on the left, a tilted pill with play, previous and next on the right. */
 object MusicCardKind : MusicTilesKind(MusicCardWidgetProvider::class.java, "Music card", "A cover and title with a tilted pill of controls.") {
     override val aspect = 349f / 193f
+    override val underAfter = 1
 
     override fun layout(s: Float): List<MTile> {
         val k = s / 349f
