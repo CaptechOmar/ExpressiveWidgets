@@ -63,6 +63,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -486,29 +487,45 @@ private fun WidgetList(refresh: Int, firstSlot: Int) {
     }
 }
 
-/** One destination in the floating bar: an icon, and when selected a filled pill that also shows the name. */
+/**
+ * One destination in the floating bar: an icon, and when selected a filled pill that also shows the name. The pill is
+ * rounded all the way through the change: its colour fades in while its width grows by the width of the name (which
+ * slides in behind the icon), so it expands out of the icon instead of being cut off at the edge.
+ */
 @Composable
 private fun NavItem(
     label: String, icon: Int, iconFilled: Int, selected: Boolean,
     labelAlways: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val f by androidx.compose.animation.core.animateFloatAsState(
+        if (selected) 1f else 0f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f),
+        label = "navPill",
+    )
+    val t = f.coerceIn(0f, 1f)
+    val show = if (labelAlways) 1f else t
+    val ink = androidx.compose.ui.graphics.lerp(scheme.onSurfaceVariant, scheme.onPrimaryContainer, t)
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toPx() }
     Row(
         modifier
-            .animateContentSize()
             .height(56.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(if (selected) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+            .background(scheme.primaryContainer.copy(alpha = scheme.primaryContainer.alpha * t))
             .clickable(onClick = onClick)
-            .padding(horizontal = if (selected) 22.dp else 20.dp),
+            .padding(horizontal = (20f + 2f * t).dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(
-            painterResource(if (selected) iconFilled else icon), contentDescription = label,
-            tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        Icon(painterResource(if (selected) iconFilled else icon), contentDescription = label, tint = ink)
+        Text(
+            label, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, softWrap = false,
+            modifier = Modifier
+                .layout { measurable, constraints ->
+                    val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity))
+                    layout(((p.width + gap) * show).toInt(), p.height) { p.placeRelative(gap.toInt(), 0) }
+                }
+                .graphicsLayer { alpha = show },
         )
-        if (selected || labelAlways) Text(label, style = MaterialTheme.typography.titleMedium, color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
     }
 }
 
