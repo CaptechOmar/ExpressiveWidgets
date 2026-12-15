@@ -57,6 +57,12 @@ object WidgetUpdater {
         error?.let { com.captechomar.widgets.music.MusicDiag.error(context, "${kind.title} widget", it) }
     }
 
+    /** The size in pixels of the picture drawn for a placed widget. */
+    fun pixelSize(context: Context, widgetId: Int): Pair<Int, Int> {
+        val s = sizeOf(context, AppWidgetManager.getInstance(context.applicationContext), widgetId)
+        return s.wPx to s.hPx
+    }
+
     /** Height divided by width of a placed widget. */
     fun aspect(context: Context, widgetId: Int): Float {
         val s = sizeOf(context, AppWidgetManager.getInstance(context.applicationContext), widgetId)

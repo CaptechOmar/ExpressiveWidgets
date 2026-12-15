@@ -430,6 +430,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/note_widget_info" />
         </receiver>
+        <service
+            android:name=".widgets.NoteListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <receiver
             android:name=".widgets.NoteCheckReceiver"
             android:exported="false" />

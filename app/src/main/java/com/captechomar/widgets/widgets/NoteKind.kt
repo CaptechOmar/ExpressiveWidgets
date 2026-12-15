@@ -51,7 +51,7 @@ object NoteRenderer {
         return shown(w, h, cfg, items.size).mapIndexed { row, index -> index to RectF(inset, p + row * rh, w - inset, p + (row + 1) * rh) }
     }
 
-    fun render(context: Context, cfg: WidgetConfig, wPx: Int, hPx: Int, note: Note = NoteStore.load(context, cfg.widgetId)): Bitmap {
+    fun render(context: Context, cfg: WidgetConfig, wPx: Int, hPx: Int, note: Note = NoteStore.load(context, cfg.widgetId), cardOnly: Boolean = false): Bitmap {
         val w = max(wPx, 1).toFloat()
         val h = max(hPx, 1).toFloat()
         val bmp = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
@@ -77,6 +77,7 @@ object NoteRenderer {
             canvas.drawText(if (note.checklist) "Tap to add items" else "Tap to write", w / 2f, h / 2f - (tp.fontMetrics.ascent + tp.fontMetrics.descent) / 2f, tp)
             return bmp
         }
+        if (cardOnly) return bmp
         if (!note.checklist) {
             val lineH = size * 1.3f
             val lines = max(1, floor((h - 2 * p) / lineH).toInt())
@@ -96,28 +97,7 @@ object NoteRenderer {
         val gap = size * 0.6f
         val list = shown(w, h, cfg, items.size)
         list.forEachIndexed { row, index ->
-            val item = items[index]
-            val cy = p + row * rh + rh / 2f
-            // the row is mirrored when the item is written right to left
-            val probe = StaticLayout.Builder.obtain(item.text, 0, item.text.length, tp, 10000).build()
-            val rtl = probe.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT
-            val boxLeft = if (rtl) w - p - box else p
-            drawBox(canvas, paint, boxLeft, cy - box / 2f, box, item.checked, col.accentText, col.container, col.content, size)
-            val textLeft = if (rtl) p else p + box + gap
-            val textW = max((w - 2 * p - box - gap).toInt(), 1)
-            tp.alpha = if (item.checked) 150 else 255
-            val layout = StaticLayout.Builder.obtain(item.text, 0, item.text.length, tp, textW)
-                .setMaxLines(1).setEllipsize(TextUtils.TruncateAt.END).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
-            val top = cy - layout.height / 2f
-            canvas.save()
-            canvas.translate(textLeft, top)
-            layout.draw(canvas)
-            canvas.restore()
-            if (item.checked) {
-                val lineW = layout.getLineWidth(0)
-                val x0 = if (rtl) textLeft + textW - lineW else textLeft
-                squiggle(canvas, paint, x0, x0 + lineW, top + layout.getLineBaseline(0) - size * 0.3f, size, col.accentText)
-            }
+            drawItemRow(canvas, paint, tp, col, items[index], w, p, p + row * rh + rh / 2f, size)
         }
         if (list.size < items.size) {
             tp.alpha = 150
@@ -126,6 +106,85 @@ object NoteRenderer {
             canvas.drawText("+${items.size - list.size} more", p + box + gap, y, tp)
         }
         return bmp
+    }
+
+
+    /** One checklist row (box, text, and the wavy line when ticked) centred on [cy]. */
+    internal fun drawItemRow(canvas: Canvas, paint: Paint, tp: TextPaint, col: WidgetColors, item: NoteItem, w: Float, p: Float, cy: Float, size: Float) {
+        val box = size * 1.1f
+        val gap = size * 0.6f
+        // the row is mirrored when the item is written right to left
+        val probe = StaticLayout.Builder.obtain(item.text, 0, item.text.length, tp, 10000).build()
+        val rtl = probe.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT
+        val boxLeft = if (rtl) w - p - box else p
+        drawBox(canvas, paint, boxLeft, cy - box / 2f, box, item.checked, col.accentText, col.container, col.content, size)
+        val textLeft = if (rtl) p else p + box + gap
+        val textW = max((w - 2 * p - box - gap).toInt(), 1)
+        tp.alpha = if (item.checked) 150 else 255
+        val layout = StaticLayout.Builder.obtain(item.text, 0, item.text.length, tp, textW)
+            .setMaxLines(1).setEllipsize(TextUtils.TruncateAt.END).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+        val top = cy - layout.height / 2f
+        canvas.save()
+        canvas.translate(textLeft, top)
+        layout.draw(canvas)
+        canvas.restore()
+        if (item.checked) {
+            val lineW = layout.getLineWidth(0)
+            val x0 = if (rtl) textLeft + textW - lineW else textLeft
+            squiggle(canvas, paint, x0, x0 + lineW, top + layout.getLineBaseline(0) - size * 0.3f, size, col.accentText)
+        }
+        tp.alpha = 255
+    }
+
+    /** The picture of the card alone (for the widget, whose text is a scrolling list over it). */
+    fun card(context: Context, cfg: WidgetConfig, w: Int, h: Int, note: Note): Bitmap = render(context, cfg, w, h, note, cardOnly = true)
+
+    /** The rows of the list that scrolls over the card: a gap, the lines of the note or its checklist items, a gap. */
+    class Rows(private val context: Context, private val cfg: WidgetConfig, note: Note, wPx: Int, hPx: Int) {
+        private val w = max(wPx, 1).toFloat()
+        private val h = max(hPx, 1).toFloat()
+        private val p = pad(w, h)
+        private val size = textSize(w, h, cfg)
+        private val col = Palettes.resolve(context, cfg.palette)
+        private val checklist = note.checklist
+        val items: List<NoteItem> = note.items.filter { it.text.isNotBlank() }
+        private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
+            it.typeface = PlaypenFonts.typeface(context, cfg.noteWeight)
+            it.textSize = size
+            it.color = col.content
+        }
+        private val layout: StaticLayout? = if (checklist || note.text.isBlank()) null else
+            StaticLayout.Builder.obtain(note.text, 0, note.text.length, tp, max((w - 2 * p).toInt(), 1))
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, 1.3f).build()
+        private val body = if (checklist) items.size else layout?.lineCount ?: 0
+
+        val count get() = if (body == 0) 0 else body + 2
+
+        /** The item a row ticks, or -1 for a text line or a gap. */
+        fun itemAt(row: Int) = if (checklist && row in 1..body) row - 1 else -1
+
+        fun bitmap(row: Int): Bitmap {
+            val canvas: Canvas
+            val bmp: Bitmap
+            if (row == 0 || row == count - 1) {
+                return Bitmap.createBitmap(w.toInt(), max(p.toInt(), 1), Bitmap.Config.ARGB_8888)
+            }
+            val i = row - 1
+            if (checklist) {
+                val rh = rowHeight(size)
+                bmp = Bitmap.createBitmap(w.toInt(), max(rh.toInt(), 1), Bitmap.Config.ARGB_8888)
+                canvas = Canvas(bmp)
+                drawItemRow(canvas, Paint(Paint.ANTI_ALIAS_FLAG), tp, col, items[i], w, p, rh / 2f, size)
+            } else {
+                val l = layout!!
+                val top = l.getLineTop(i)
+                bmp = Bitmap.createBitmap(w.toInt(), max(l.getLineBottom(i) - top, 1), Bitmap.Config.ARGB_8888)
+                canvas = Canvas(bmp)
+                canvas.translate(p, -top.toFloat())
+                l.draw(canvas)
+            }
+            return bmp
+        }
     }
 
     /** The tick box: an outlined rounded square, or a filled one with a tick when [checked]. */
@@ -189,11 +248,12 @@ object NoteKind : WidgetKind {
     override val iconRes = R.drawable.kind_drawing
     override val title = "Text note"
     override val description = "A note to type, or a checklist to tick off."
-    override val layoutRes = R.layout.widget_folder
+    override val layoutRes = R.layout.widget_note
     override val defaultConfig = WidgetConfig(roundness = 0.6f)
 
+    /** The card; the note's lines are a list over it, so that a long note scrolls. */
     override fun render(context: Context, cfg: WidgetConfig, widthPx: Int, heightPx: Int): Bitmap =
-        NoteRenderer.render(context, cfg, widthPx, heightPx)
+        NoteRenderer.card(context, cfg, widthPx, heightPx, NoteStore.load(context, cfg.widgetId))
 
     /** The picture on the Notes page: a sample note instead of the empty card. */
     fun renderPreview(context: Context, cfg: WidgetConfig, w: Int, h: Int): Bitmap = NoteRenderer.render(
@@ -201,28 +261,69 @@ object NoteKind : WidgetKind {
     )
 
     override fun bindClicks(context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float) {
-        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        // tapping the note opens the typing box, ticking happens on the item rows that lie over it
+        val note = NoteStore.load(context, widgetId)
+        // tapping the note opens the typing box; on a checklist a tap on an item ticks it instead
         val edit = Intent(context, com.captechomar.widgets.ui.NoteActivity::class.java)
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, widgetId * 10 + 7, edit, flags))
-        views.removeAllViews(R.id.overlay)
-        val note = NoteStore.load(context, widgetId)
-        if (!note.checklist) return
-        val items = note.items.filter { it.text.isNotBlank() }
-        val placer = WidgetPlacer(context, widthDp, heightDp)
-        for ((index, rect) in NoteRenderer.rows(widthDp, heightDp, cfg, items)) {
-            val tick = Intent(context, NoteCheckReceiver::class.java)
-                .setData(Uri.parse("note://$widgetId/$index"))
-                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                .putExtra(NoteCheckReceiver.EXTRA_INDEX, index)
-            val button = RemoteViews(context.packageName, R.layout.widget_hit_button)
-            button.setInt(R.id.hit_button, "setBackgroundResource", R.drawable.widget_press)
-            button.setContentDescription(R.id.hit_button, items[index].text)
-            button.setOnClickPendingIntent(R.id.hit_button, PendingIntent.getBroadcast(context, widgetId * 1000 + index, tick, flags))
-            placer.place(views, R.id.overlay, rect, button)
+        views.setOnClickPendingIntent(
+            R.id.widget_root,
+            PendingIntent.getActivity(context, widgetId * 10 + 7, edit, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+        )
+        views.setViewVisibility(R.id.note_list, if (note.isEmpty) android.view.View.GONE else android.view.View.VISIBLE)
+        val adapter = Intent(context, NoteListService::class.java)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            .setData(Uri.parse("note-list://$widgetId"))
+        views.setRemoteAdapter(R.id.note_list, adapter)
+        val template = if (note.checklist) {
+            val tick = Intent(context, NoteCheckReceiver::class.java).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            PendingIntent.getBroadcast(context, widgetId * 10 + 8, tick, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        } else {
+            PendingIntent.getActivity(context, widgetId * 10 + 9, edit, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
+        views.setPendingIntentTemplate(R.id.note_list, template)
+        // the list reads the note again whenever the widget is redrawn
+        android.appwidget.AppWidgetManager.getInstance(context).notifyAppWidgetViewDataChanged(widgetId, R.id.note_list)
+    }
+}
+
+/** Feeds the scrolling list of a note widget: one picture per line of text, or per checklist item. */
+class NoteListService : android.widget.RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
+
+    private class Factory(private val context: Context, private val widgetId: Int) : RemoteViewsFactory {
+        private var rows: NoteRenderer.Rows? = null
+
+        override fun onCreate() {}
+        override fun onDataSetChanged() {
+            val cfg = WidgetPrefs.load(context, widgetId, NoteKind.defaultConfig)
+            val (w, h) = WidgetUpdater.pixelSize(context, widgetId)
+            rows = NoteRenderer.Rows(context, cfg, NoteStore.load(context, widgetId), w, h)
+        }
+
+        override fun onDestroy() {
+            rows = null
+        }
+
+        override fun getCount() = rows?.count ?: 0
+
+        override fun getViewAt(position: Int): RemoteViews {
+            val r = rows ?: return RemoteViews(context.packageName, R.layout.widget_note_row)
+            val v = RemoteViews(context.packageName, R.layout.widget_note_row)
+            v.setImageViewBitmap(R.id.note_row_image, r.bitmap(position))
+            val index = r.itemAt(position)
+            v.setOnClickFillInIntent(
+                R.id.note_row_image,
+                Intent().apply { if (index >= 0) putExtra(NoteCheckReceiver.EXTRA_INDEX, index) },
+            )
+            return v
+        }
+
+        override fun getLoadingView(): RemoteViews? = null
+        override fun getViewTypeCount() = 1
+        override fun getItemId(position: Int) = position.toLong()
+        override fun hasStableIds() = false
     }
 }
 
@@ -232,7 +333,7 @@ class NoteCheckReceiver : BroadcastReceiver() {
         val id = intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
         val index = intent.getIntExtra(EXTRA_INDEX, -1)
         if (id < 0 || index < 0) return
-        // the rows are the non-blank items, as in the picture; the list in the file keeps blank ones out when it is saved
+        // the rows are the items of the saved list, which never holds blank ones
         NoteStore.toggle(context, id, index)
         WidgetUpdater.update(context, NoteKind, id)
     }
