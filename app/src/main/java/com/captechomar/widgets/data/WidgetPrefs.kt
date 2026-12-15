@@ -26,6 +26,9 @@ data class WidgetConfig(
     /** Tap action per block of the battery widget: [TapAction.PHONE], a device address, or [TapAction.AUTO]. */
     /** What the music widget shows when there is no album art: "icon", "wallpaper" or "picture". */
     val noArtMode: String = "icon",
+    /** The note widget: the weight of the Playpen Sans font (100..800) and the size of the text in percent. */
+    val noteWeight: Int = 400,
+    val noteSize: Int = 100,
     /** Settings of the savings widget. */
     val savings: SavingsConfig = SavingsConfig(),
     /** Settings of the counter widget. */
@@ -113,6 +116,8 @@ object WidgetPrefs {
             artColors = sp.getBoolean("${widgetId}_art_colors", defaults.artColors),
             heightScale = sp.getFloat("${widgetId}_height_scale", defaults.heightScale),
             noArtMode = sp.getString("${widgetId}_no_art", defaults.noArtMode) ?: defaults.noArtMode,
+            noteWeight = sp.getInt("${widgetId}_note_weight", defaults.noteWeight),
+            noteSize = sp.getInt("${widgetId}_note_size", defaults.noteSize),
             savings = SavingsConfig.fromJson(sp.getString("${widgetId}_savings", null)),
             counter = CounterConfig.fromJson(sp.getString("${widgetId}_counter", null)),
             weather = WeatherConfig.fromJson(sp.getString("${widgetId}_weather", null)),
@@ -137,6 +142,8 @@ object WidgetPrefs {
             .putBoolean("${widgetId}_art_colors", cfg.artColors)
             .putFloat("${widgetId}_height_scale", cfg.heightScale)
             .putString("${widgetId}_no_art", cfg.noArtMode)
+            .putInt("${widgetId}_note_weight", cfg.noteWeight)
+            .putInt("${widgetId}_note_size", cfg.noteSize)
             .putString("${widgetId}_fit", cfg.fit)
             .putString("${widgetId}_savings", cfg.savings.toJson())
             .putString("${widgetId}_counter", cfg.counter.toJson())
@@ -160,6 +167,7 @@ object WidgetPrefs {
 
     fun delete(context: Context, widgetId: Int) {
         DrawingStore.delete(context, widgetId)
+        NoteStore.delete(context, widgetId)
         SavingsStore.deleteBackground(context, SavingsConfig.fromJson(sp(context).getString("${widgetId}_savings", null)).bgFile)
         SavingsStore.deleteBackground(context, CounterConfig.fromJson(sp(context).getString("${widgetId}_counter", null)).bgFile)
         ShortcutsConfig.fromJson(sp(context).getString("${widgetId}_shortcuts", null)).items.forEach { ShortcutFiles.delete(context, it.icon) }
@@ -175,6 +183,8 @@ object WidgetPrefs {
             .remove("${widgetId}_art_colors")
             .remove("${widgetId}_height_scale")
             .remove("${widgetId}_no_art")
+            .remove("${widgetId}_note_weight")
+            .remove("${widgetId}_note_size")
             .remove("${widgetId}_fit")
             .remove("${widgetId}_savings")
             .remove("${widgetId}_counter")

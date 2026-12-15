@@ -419,6 +419,20 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/drawing_widget_info" />
         </receiver>
+        <receiver
+            android:name=".widgets.NoteWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_note_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/note_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.NoteCheckReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".ui.DrawActivity"

@@ -109,6 +109,8 @@ class ShortcutsWidgetProvider : BaseWidgetProvider(ShortcutsKind)
 
 class DrawingWidgetProvider : BaseWidgetProvider(DrawingKind)
 
+class NoteWidgetProvider : BaseWidgetProvider(NoteKind)
+
 class WeatherWidgetProvider : BaseWidgetProvider(WeatherKind) {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)

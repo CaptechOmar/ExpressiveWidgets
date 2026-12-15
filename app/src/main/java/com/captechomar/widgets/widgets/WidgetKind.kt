@@ -201,7 +201,7 @@ object WidgetKinds {
 
     val weatherTiles: List<WeatherTilesKind> = listOf(WeatherPillKind, WeatherShapeKind, WeatherCircleKind, WeatherDetailsKind)
 
-    val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind) + musicTiles + weatherTiles
+    val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind, NoteKind) + musicTiles + weatherTiles
 
     fun byProvider(className: String?): WidgetKind? = (all + extra).firstOrNull { it.providerClass.name == className }
 }
@@ -326,8 +326,8 @@ object WeatherKind : WidgetKind {
 object DrawingKind : WidgetKind {
     override val providerClass: Class<*> = DrawingWidgetProvider::class.java
     override val iconRes = R.drawable.kind_drawing
-    override val title = "Drawing"
-    override val description = "A canvas to doodle on. Tap it to draw with your finger."
+    override val title = "Notes"
+    override val description = "A canvas to write or doodle on. Tap it to draw with your finger."
     override val layoutRes = R.layout.widget_drawing
     override val defaultConfig = WidgetConfig(roundness = 1f)
 

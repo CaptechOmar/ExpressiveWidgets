@@ -49,7 +49,7 @@
     <string name="widget_tiles_tall_desc">A tall pill, a diamond and a cookie that open what you choose</string>
     <string name="widget_tiles_wide_name">Quick tiles wide</string>
     <string name="widget_tiles_wide_desc">A circle, a cookie and a wide pill that open what you choose</string>
-    <string name="widget_drawing_name">Drawing</string>
+    <string name="widget_drawing_name">Handwritten</string>
     <string name="widget_drawing_desc">A canvas to doodle on. Tap it to draw</string>
     <string name="savings_quick_adjust">Adjust saved amount</string>
     <string name="counter_switch_format">Switch display format</string>
@@ -68,4 +68,6 @@
     <string name="widget_weather_circle_desc">The city and conditions on a circle with the temperature and the icon</string>
     <string name="widget_weather_details_name">Weather details</string>
     <string name="widget_weather_details_desc">The temperature, rain, humidity and wind on a card</string>
+    <string name="widget_note_name">Text note</string>
+    <string name="widget_note_desc">A note to type, or a checklist to tick off</string>
 </resources>

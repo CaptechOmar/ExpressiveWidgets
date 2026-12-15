@@ -65,10 +65,8 @@ object WidgetVariants {
 
     private val drawing: List<WidgetVariant> = DrawingKind.defaultConfig.let { base ->
         listOf(
-            WidgetVariant("round", "Round", "Big round corners, like the picture.", base),
-            WidgetVariant("rounded", "Rounded", "Softer corners.", base.copy(roundness = 0.6f)),
-            WidgetVariant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f)),
-            WidgetVariant("square", "Square", "Sharp corners, like a sheet of paper.", base.copy(roundness = 0f)),
+            WidgetVariant("rounded", "Handwritten", "A card to write or draw on with your finger.", base.copy(roundness = 0.6f)),
+            WidgetVariant("note", "Text note", "Type a note, or switch it to a checklist and tick the items on the widget.", NoteKind.defaultConfig, kind = NoteKind),
         )
     }
 
@@ -95,6 +93,7 @@ object WidgetVariants {
     fun renderPreview(context: Context, kind: WidgetKind, config: WidgetConfig, width: Int, height: Int): Bitmap = when (kind) {
         WeatherKind -> WeatherRenderer.render(context, config, width, height, sampleWeather(), withClock = true)
         is WeatherTilesKind -> kind.renderPreview(context, config, width, height)
+        NoteKind -> NoteKind.renderPreview(context, config, width, height)
         // the pictures show a phone, a watch and earbuds, whatever is connected right now
         BatteryKind -> BatteryRenderer.render(context, config, width, height, others = BatteryRenderer.SAMPLE_OTHERS)
         BatteryWatchKind -> BatteryRenderer.renderWatch(context, config, width, height, BatteryRenderer.Single("Your watch name", 75))
@@ -153,7 +152,7 @@ object WidgetVariants {
         when (kind) {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
             SavingsKind, CounterKind -> ceil(width * 110f / 250f).toInt()
-            DrawingKind, BatteryWatchKind, BatteryBudsKind, is MusicTilesKind, is WeatherTilesKind -> width
+            DrawingKind, NoteKind, BatteryWatchKind, BatteryBudsKind, is MusicTilesKind, is WeatherTilesKind -> width
             WeatherKind -> ceil(width * 110f / 250f).toInt()
             ShortcutsKind -> ceil(width * 290f / 960f).toInt()
             else -> ceil(width * 56f / 250f).toInt()

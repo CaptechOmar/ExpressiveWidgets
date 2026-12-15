@@ -73,6 +73,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         if (kind === SavingsKind) SavingsConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === CounterKind) CounterConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === DrawingKind) DrawingConfigPanel(widgetId, kind, "Done", onSaved)
+                        else if (kind === com.captechomar.widgets.widgets.NoteKind) NoteConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind === ShortcutsKind) ShortcutsConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind is com.captechomar.widgets.widgets.WeatherTilesKind) WeatherConfigPanel(widgetId, kind, "Done", onSaved)
                         else if (kind is com.captechomar.widgets.widgets.SlotKind && kind.customizable) ShortcutsConfigPanel(widgetId, kind, "Done", onSaved, aspect = 1f, fixed = true)
