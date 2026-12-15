@@ -98,11 +98,17 @@ fun WeatherConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSav
         }
     }
 
-    val preview = remember(cfg, version) { kind.render(context, cfg, 900, (900 * WeatherRenderer.REF_H / WeatherRenderer.REF_W).roundToInt()) }
+    // the square layouts have no clock and no roundness; their picture is a square
+    val tiles = kind is com.captechomar.widgets.widgets.WeatherTilesKind
+    val preview = remember(cfg, version) {
+        if (kind is com.captechomar.widgets.widgets.WeatherTilesKind) kind.renderPreview(context, cfg, 600, 600)
+        else kind.render(context, cfg, 900, (900 * WeatherRenderer.REF_H / WeatherRenderer.REF_W).roundToInt())
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // the clock is a live view on the real widget; here it is drawn over the same tile
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(WeatherRenderer.REF_W / WeatherRenderer.REF_H)) {
+        if (tiles) Image(bitmap = preview.asImageBitmap(), contentDescription = "Widget preview", modifier = Modifier.fillMaxWidth(0.7f).aspectRatio(1f).align(Alignment.CenterHorizontally))
+        else BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(WeatherRenderer.REF_W / WeatherRenderer.REF_H)) {
             Image(bitmap = preview.asImageBitmap(), contentDescription = "Widget preview", modifier = Modifier.fillMaxSize())
             val k = maxWidth / WeatherRenderer.REF_W
             val tile = WeatherRenderer.TILE
@@ -121,7 +127,7 @@ fun WeatherConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSav
 
         Section("Colors") {
             PaletteRow(cfg.palette) { cfg = cfg.copy(palette = it) }
-            NumberSlider("Roundness", (cfg.roundness * 100).roundToInt(), 0..100) { cfg = cfg.copy(roundness = it / 100f) }
+            if (!tiles) NumberSlider("Roundness", (cfg.roundness * 100).roundToInt(), 0..100) { cfg = cfg.copy(roundness = it / 100f) }
         }
 
         Section("Location") {
@@ -201,10 +207,12 @@ fun WeatherConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSav
         Section("Taps") {
             Text("Widget", style = MaterialTheme.typography.titleSmall)
             TapActionEditor(w.widgetTap, { t -> update { it.copy(widgetTap = t) } }, TapPick.WIDGET)
-            Text("Time", style = MaterialTheme.typography.titleSmall)
-            TapActionEditor(w.clockTap, { t -> update { it.copy(clockTap = t) } }, TapPick.CLOCK)
-            Text("Date", style = MaterialTheme.typography.titleSmall)
-            TapActionEditor(w.dateTap, { t -> update { it.copy(dateTap = t) } }, TapPick.CALENDAR)
+            if (!tiles) {
+                Text("Time", style = MaterialTheme.typography.titleSmall)
+                TapActionEditor(w.clockTap, { t -> update { it.copy(clockTap = t) } }, TapPick.CLOCK)
+                Text("Date", style = MaterialTheme.typography.titleSmall)
+                TapActionEditor(w.dateTap, { t -> update { it.copy(dateTap = t) } }, TapPick.CALENDAR)
+            }
             Text(
                 "Tapping the weather icon refreshes the weather and, if \"Use my location\" is on, your location.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

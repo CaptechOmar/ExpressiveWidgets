@@ -19,15 +19,16 @@ object WeatherRefresh {
     fun all(context: Context, maxAgeMs: Long) {
         val app = context.applicationContext
         val awm = AppWidgetManager.getInstance(app)
-        val ids = awm.getAppWidgetIds(ComponentName(app, WeatherKind.providerClass))
-        if (ids.isEmpty()) return
-        for (id in ids) {
+        val kinds = listOf(WeatherKind) + WidgetKinds.weatherTiles
+        val widgets = kinds.flatMap { k -> awm.getAppWidgetIds(ComponentName(app, k.providerClass)).toList() }
+        if (widgets.isEmpty()) return
+        for (id in widgets) {
             val cfg = WidgetPrefs.load(app, id, WeatherKind.defaultConfig)
             val updated = WeatherStore.refresh(app, cfg.weather, maxAgeMs)
             // the device position is remembered, so it keeps working when the app is in the background
             if (updated != cfg.weather) WidgetPrefs.save(app, id, cfg.copy(weather = updated))
         }
-        WidgetUpdater.updateKind(app, WeatherKind)
+        kinds.forEach { WidgetUpdater.updateKind(app, it) }
     }
 
     fun enqueue(context: Context) {

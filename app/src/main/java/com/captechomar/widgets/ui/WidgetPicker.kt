@@ -504,6 +504,7 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
         val last = rows.lastOrNull()
         if (v.kind is BatteryCardKind && last != null && last.first().kind is BatteryCardKind) rows[rows.lastIndex] = last + v
         else if (v.kind is com.captechomar.widgets.widgets.MusicTilesKind && last != null && last.size == 1 && last.first().kind is com.captechomar.widgets.widgets.MusicTilesKind) rows[rows.lastIndex] = last + v
+        else if (v.kind is com.captechomar.widgets.widgets.WeatherTilesKind && last != null && last.size == 1 && last.first().kind is com.captechomar.widgets.widgets.WeatherTilesKind) rows[rows.lastIndex] = last + v
         else rows += listOf(v)
     }
     rows.forEachIndexed { i, row ->
@@ -538,7 +539,7 @@ private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant, fill: Boole
     val context = LocalContext.current
     // the drawing, watch and earbuds widgets are squares: shown at their own size, not stretched over the whole card
     val shown = variant.kind ?: kind
-    val square = shown === DrawingKind || shown === BatteryWatchKind || shown === BatteryBudsKind || shown is com.captechomar.widgets.widgets.MusicTilesKind
+    val square = shown === DrawingKind || shown === BatteryWatchKind || shown === BatteryBudsKind || shown is com.captechomar.widgets.widgets.MusicTilesKind || shown is com.captechomar.widgets.widgets.WeatherTilesKind
     // savings and counter sit side by side on the Goals page, so they are drawn tall, like the card on the Widgets tab
     val tall = fill && (shown === SavingsKind || shown === CounterKind)
     val w = if (square || tall) 480 else 960

@@ -75,6 +75,34 @@ class MusicTallWidgetProvider : BaseWidgetProvider(MusicTallKind)
 
 class MusicStackWidgetProvider : BaseWidgetProvider(MusicStackKind)
 
+class WeatherPillWidgetProvider : BaseWidgetProvider(WeatherPillKind) {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WeatherRefresh.enqueue(context)
+    }
+}
+
+class WeatherShapeWidgetProvider : BaseWidgetProvider(WeatherShapeKind) {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WeatherRefresh.enqueue(context)
+    }
+}
+
+class WeatherCircleWidgetProvider : BaseWidgetProvider(WeatherCircleKind) {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WeatherRefresh.enqueue(context)
+    }
+}
+
+class WeatherDetailsWidgetProvider : BaseWidgetProvider(WeatherDetailsKind) {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WeatherRefresh.enqueue(context)
+    }
+}
+
 class SavingsWidgetProvider : BaseWidgetProvider(SavingsKind)
 
 class ShortcutsWidgetProvider : BaseWidgetProvider(ShortcutsKind)

@@ -113,6 +113,50 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/music_blob_widget_info" />
         </receiver>
+        <receiver
+            android:name=".widgets.WeatherPillWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_weather_pill_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_pill_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.WeatherShapeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_weather_shape_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_shape_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.WeatherCircleWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_weather_circle_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_circle_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.WeatherDetailsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_weather_details_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_details_widget_info" />
+        </receiver>
 
         <receiver
             android:name=".widgets.MusicBandWidgetProvider"

@@ -33,6 +33,7 @@ object WidgetVariants {
         BatteryWatchKind -> battery.filter { it.kind === BatteryWatchKind }
         BatteryBudsKind -> battery.filter { it.kind === BatteryBudsKind }
         is MusicTilesKind -> music.filter { it.kind === kind }
+        is WeatherTilesKind -> weather.filter { it.kind === kind }
         // the Goals page: the wavy savings and counter widgets side by side, nothing else for now
         SavingsKind -> listOf(savings.first(), counter.first())
         CounterKind -> counter
@@ -77,12 +78,12 @@ object WidgetVariants {
             id, title, text, config,
             previewConfig = config.copy(weather = config.weather.copy(city = "Your city")),
         )
-        listOf(
-            variant("round", "Round", "Big round corners, like the picture.", base),
-            variant("rounded", "Rounded", "Softer corners.", base.copy(roundness = 0.6f)),
-            variant("soft", "Soft square", "Gently rounded corners all around.", base.copy(roundness = 0.3f)),
-            variant("square", "Square", "Sharp corners, like a weather card.", base.copy(roundness = 0f)),
-        )
+        // the wide card with the clock first, then the four square layouts (two to a row on the page)
+        val names = mapOf(WeatherPillKind to "Weather pill", WeatherShapeKind to "Weather shape", WeatherCircleKind to "Weather", WeatherDetailsKind to "Details")
+        listOf(variant("rounded", "Weather and clock", "The time and date, current weather, humidity and wind.", base.copy(roundness = 0.6f))) +
+            WidgetKinds.weatherTiles.map {
+                WidgetVariant(it.javaClass.simpleName, names[it] ?: it.title, it.description, it.defaultConfig, kind = it)
+            }
     }
 
     /** Sample conditions for pictures of the weather widget (a new widget has none until it is set up). */
@@ -92,7 +93,8 @@ object WidgetVariants {
 
     /** What a widget of [kind] looks like with [config], for the pages that show its shapes. */
     fun renderPreview(context: Context, kind: WidgetKind, config: WidgetConfig, width: Int, height: Int): Bitmap = when (kind) {
-        WeatherKind -> WeatherRenderer.render(context, config, width, height, sampleWeather())
+        WeatherKind -> WeatherRenderer.render(context, config, width, height, sampleWeather(), withClock = true)
+        is WeatherTilesKind -> kind.renderPreview(context, config, width, height)
         // the pictures show a phone, a watch and earbuds, whatever is connected right now
         BatteryKind -> BatteryRenderer.render(context, config, width, height, others = BatteryRenderer.SAMPLE_OTHERS)
         BatteryWatchKind -> BatteryRenderer.renderWatch(context, config, width, height, BatteryRenderer.Single("Your watch name", 75))
@@ -151,7 +153,7 @@ object WidgetVariants {
         when (kind) {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
             SavingsKind, CounterKind -> ceil(width * 110f / 250f).toInt()
-            DrawingKind, BatteryWatchKind, BatteryBudsKind, is MusicTilesKind -> width
+            DrawingKind, BatteryWatchKind, BatteryBudsKind, is MusicTilesKind, is WeatherTilesKind -> width
             WeatherKind -> ceil(width * 110f / 250f).toInt()
             ShortcutsKind -> ceil(width * 290f / 960f).toInt()
             else -> ceil(width * 56f / 250f).toInt()

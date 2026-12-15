@@ -19,6 +19,8 @@ data class Weather(
     val humidity: Int,
     val windKmh: Double,
     val windDir: Int,
+    /** Chance of rain today, in percent. */
+    val precip: Int = 0,
 )
 
 data class Place(val name: String, val detail: String, val lat: Double, val lon: Double)
@@ -33,7 +35,7 @@ object WeatherStore {
     fun cached(context: Context, cfg: WeatherConfig): Weather? = try {
         if (!cfg.hasPlace) null else {
             val o = JSONObject(sp(context).getString(key(cfg), null) ?: return null)
-            Weather(o.getLong("at"), o.getDouble("t"), o.getInt("c"), o.getBoolean("d"), o.getInt("h"), o.getDouble("w"), o.getInt("wd"))
+            Weather(o.getLong("at"), o.getDouble("t"), o.getInt("c"), o.getBoolean("d"), o.getInt("h"), o.getDouble("w"), o.getInt("wd"), o.optInt("p", 0))
         }
     } catch (_: Throwable) {
         null
@@ -41,7 +43,7 @@ object WeatherStore {
 
     private fun save(context: Context, cfg: WeatherConfig, f: Weather) {
         val o = JSONObject().put("at", f.fetchedAt).put("t", f.tempC).put("c", f.code).put("d", f.isDay)
-            .put("h", f.humidity).put("w", f.windKmh).put("wd", f.windDir)
+            .put("h", f.humidity).put("w", f.windKmh).put("wd", f.windDir).put("p", f.precip)
         sp(context).edit().putString(key(cfg), o.toString()).apply()
     }
 
@@ -134,19 +136,22 @@ object WeatherStore {
         val old = cached(context, place)
         if (old != null && System.currentTimeMillis() - old.fetchedAt < maxAgeMs) return place
         try {
-            val json = JSONObject(
+            val root = JSONObject(
                 get(
                     "https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}" +
                         "&current=temperature_2m,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m" +
+                        "&daily=precipitation_probability_max&forecast_days=1" +
                         "&wind_speed_unit=kmh&timezone=auto"
                 )
-            ).getJSONObject("current")
+            )
+            val json = root.getJSONObject("current")
+            val precip = root.optJSONObject("daily")?.optJSONArray("precipitation_probability_max")?.optInt(0, 0) ?: 0
             save(
                 context, place,
                 Weather(
                     System.currentTimeMillis(), json.getDouble("temperature_2m"), json.getInt("weather_code"),
                     json.getInt("is_day") == 1, json.getInt("relative_humidity_2m"),
-                    json.getDouble("wind_speed_10m"), json.getInt("wind_direction_10m"),
+                    json.getDouble("wind_speed_10m"), json.getInt("wind_direction_10m"), precip,
                 )
             )
         } catch (_: Throwable) {

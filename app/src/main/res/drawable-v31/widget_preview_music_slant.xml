@@ -5,11 +5,11 @@
     <path android:pathData="M52.00,86.50 H297.00 A88.00,88.00 0 0 1 385.00,174.50 V174.50 A88.00,88.00 0 0 1 297.00,262.50 H52.00 A88.00,88.00 0 0 1 -36.00,174.50 V174.50 A88.00,88.00 0 0 1 52.00,86.50 Z" android:fillColor="@android:color/system_accent2_100" />
     </group>
     <path android:pathData="M24.40,68.10 a44.00,44.00 0 1 0 88.00,0 a44.00,44.00 0 1 0 -88.00,0 Z" android:fillColor="@android:color/system_accent2_100" />
-    <path android:pathData="Z Z" android:fillColor="@android:color/system_accent1_700" />
+    <path android:pathData="M57.40,57.10 H61.07 V79.10 H57.40 Z M79.40,57.10 V79.10 L63.82,68.10 Z" android:fillColor="@android:color/system_accent1_700" />
     <path android:pathData="M235.00,278.20 a43.50,43.50 0 1 0 87.00,0 a43.50,43.50 0 1 0 -87.00,0 Z" android:fillColor="@android:color/system_accent2_100" />
-    <path android:pathData="Z Z" android:fillColor="@android:color/system_accent1_700" />
+    <path android:pathData="M285.83,267.20 H289.50 V289.20 H285.83 Z M267.50,267.20 V289.20 L283.08,278.20 Z" android:fillColor="@android:color/system_accent1_700" />
     <path android:pathData="M190.90,87.90 a70.50,70.50 0 1 0 141.00,0 a70.50,70.50 0 1 0 -141.00,0 Z" android:fillColor="@android:color/system_accent1_600" />
-    <path android:pathData="Z" android:fillColor="@android:color/system_accent2_100" />
+    <path android:pathData="M250.02,70.40 L250.02,105.40 L278.61,87.90 Z" android:fillColor="@android:color/system_accent2_100" />
     <path android:pathData="M19.10,260.30 a70.50,70.50 0 1 0 141.00,0 a70.50,70.50 0 1 0 -141.00,0 Z" android:fillColor="@android:color/system_accent2_300" />
     <path android:pathData="M48.71,246.20 a23.97,23.97 0 1 0 47.94,0 a23.97,23.97 0 1 0 -47.94,0 Z" android:fillColor="@android:color/system_accent1_100" />
 </vector>

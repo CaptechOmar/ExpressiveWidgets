@@ -60,6 +60,7 @@ class WeatherRefreshActivity : Activity() {
             val updated = WeatherStore.refresh(app, cfg.weather, 0L, loc?.let { it.latitude to it.longitude })
             if (updated != cfg.weather) WidgetPrefs.save(app, widgetId, cfg.copy(weather = updated))
             WidgetUpdater.updateKind(app, WeatherKind)
+            com.captechomar.widgets.widgets.WidgetKinds.weatherTiles.forEach { WidgetUpdater.updateKind(app, it) }
             runOnUiThread { finish() }
         }.start()
     }

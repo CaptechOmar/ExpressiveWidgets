@@ -111,10 +111,16 @@ object WeatherRenderer {
         }
     }
 
+    /** The condition icon picture for a weather code. */
+    fun iconBitmap(context: Context, code: Int, day: Boolean): Bitmap = bitmap(context, iconFor(code, day))
+
     private fun bitmap(context: Context, res: Int): Bitmap =
         bitmaps.getOrPut(res) { BitmapFactory.decodeResource(context.resources, res) }
 
-    fun render(context: Context, cfg: WidgetConfig, w: Int, h: Int, weather: Weather? = WeatherStore.cached(context, cfg.weather)): Bitmap {
+    fun render(
+        context: Context, cfg: WidgetConfig, w: Int, h: Int, weather: Weather? = WeatherStore.cached(context, cfg.weather),
+        withClock: Boolean = false,
+    ): Bitmap {
         val bmp = Bitmap.createBitmap(max(w, 1), max(h, 1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val col = Palettes.resolve(context, cfg.palette)
@@ -134,6 +140,12 @@ object WeatherRenderer {
         val tile = f.tile()
         canvas.drawRoundRect(tile, tr, tr, paint)
         text(canvas, paint, dateText(), tile.centerX(), f.y(201f), 37.5f * k, col.onTile, 1f)
+        // on the page that shows the shapes the live clock is drawn too, in the place it has on the widget
+        if (withClock) {
+            val fmt = if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "hh:mm"
+            val now = java.text.SimpleDateFormat(fmt, java.util.Locale.getDefault()).format(java.util.Date())
+            text(canvas, paint, now, tile.centerX(), (tile.top + tile.bottom - 60f * k) / 2f, 98f * k, col.onTile, 1f)
+        }
 
         val wc = cfg.weather
         val imperial = wc.imperial

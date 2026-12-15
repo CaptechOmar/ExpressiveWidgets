@@ -10,7 +10,7 @@
     <path android:pathData="M198.10,57.30 H309.10 A39.00,39.00 0 0 1 348.10,96.30 V96.30 A39.00,39.00 0 0 1 309.10,135.30 H198.10 A39.00,39.00 0 0 1 159.10,96.30 V96.30 A39.00,39.00 0 0 1 198.10,57.30 Z" android:fillColor="@android:color/system_accent1_600" />
     </group>
     <path android:pathData="M182.20,136.00 a32.00,32.00 0 1 0 64.00,0 a32.00,32.00 0 1 0 -64.00,0 Z" android:fillColor="@android:color/system_accent2_100" />
-    <path android:pathData="Z" android:fillColor="@android:color/system_accent1_700" />
-    <path android:pathData="Z Z" android:fillColor="@android:color/system_accent2_100" />
-    <path android:pathData="Z Z" android:fillColor="@android:color/system_accent2_100" />
+    <path android:pathData="M209.00,128.00 L209.00,144.00 L222.07,136.00 Z" android:fillColor="@android:color/system_accent1_700" />
+    <path android:pathData="M253.90,79.10 H256.73 V96.10 H253.90 Z M270.90,79.10 V96.10 L258.86,87.60 Z" android:fillColor="@android:color/system_accent2_100" />
+    <path android:pathData="M305.73,44.00 H308.90 V63.00 H305.73 Z M289.90,44.00 V63.00 L303.36,53.50 Z" android:fillColor="@android:color/system_accent2_100" />
 </vector>

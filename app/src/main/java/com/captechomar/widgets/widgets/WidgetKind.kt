@@ -199,7 +199,9 @@ object WidgetKinds {
     /** The other layouts of the music widget, on the Music page. */
     val musicTiles: List<MusicTilesKind> = listOf(MusicBlobKind, MusicBandKind, MusicDuoKind, MusicPlayerKind, MusicCardKind, MusicSlantKind, MusicTallKind, MusicStackKind)
 
-    val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind) + musicTiles
+    val weatherTiles: List<WeatherTilesKind> = listOf(WeatherPillKind, WeatherShapeKind, WeatherCircleKind, WeatherDetailsKind)
+
+    val extra: List<WidgetKind> = listOf(BatteryWatchKind, BatteryBudsKind) + musicTiles + weatherTiles
 
     fun byProvider(className: String?): WidgetKind? = (all + extra).firstOrNull { it.providerClass.name == className }
 }
