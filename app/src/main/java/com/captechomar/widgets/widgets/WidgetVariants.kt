@@ -152,8 +152,8 @@ object WidgetVariants {
         when (kind) {
             MusicKind -> ceil(width * MusicRenderer.HEIGHT_RATIO * config.heightScale).toInt()
             SavingsKind, CounterKind -> ceil(width * 110f / 250f).toInt()
-            DrawingKind, NoteKind, BatteryWatchKind, BatteryBudsKind, is MusicTilesKind, is WeatherTilesKind -> width
-            WeatherKind -> ceil(width * 110f / 250f).toInt()
+            DrawingKind, NoteKind, WeatherKind -> ceil(width * 110f / 250f).toInt()
+            BatteryWatchKind, BatteryBudsKind, is MusicTilesKind, is WeatherTilesKind -> width
             ShortcutsKind -> ceil(width * 290f / 960f).toInt()
             else -> ceil(width * 56f / 250f).toInt()
         }

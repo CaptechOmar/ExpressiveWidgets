@@ -537,9 +537,9 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
 @Composable
 private fun VariantPreview(kind: WidgetKind, variant: WidgetVariant, fill: Boolean = false) {
     val context = LocalContext.current
-    // the drawing, watch and earbuds widgets are squares: shown at their own size, not stretched over the whole card
+    // the watch and earbuds widgets are squares: shown at their own size, not stretched over the whole card
     val shown = variant.kind ?: kind
-    val square = shown === DrawingKind || shown === com.captechomar.widgets.widgets.NoteKind || shown === BatteryWatchKind || shown === BatteryBudsKind || shown is com.captechomar.widgets.widgets.MusicTilesKind || shown is com.captechomar.widgets.widgets.WeatherTilesKind
+    val square = shown === BatteryWatchKind || shown === BatteryBudsKind || shown is com.captechomar.widgets.widgets.MusicTilesKind || shown is com.captechomar.widgets.widgets.WeatherTilesKind
     // savings and counter sit side by side on the Goals page, so they are drawn tall, like the card on the Widgets tab
     val tall = fill && (shown === SavingsKind || shown === CounterKind)
     val w = if (square || tall) 480 else 960

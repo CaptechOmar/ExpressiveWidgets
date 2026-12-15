@@ -202,8 +202,8 @@ object NoteKind : WidgetKind {
 
     override fun bindClicks(context: Context, views: RemoteViews, widgetId: Int, cfg: WidgetConfig, widthDp: Float, heightDp: Float) {
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        // tapping the note opens its editor (the settings), ticking happens on the item rows that lie over it
-        val edit = Intent(context, com.captechomar.widgets.ui.WidgetConfigActivity::class.java)
+        // tapping the note opens the typing box, ticking happens on the item rows that lie over it
+        val edit = Intent(context, com.captechomar.widgets.ui.NoteActivity::class.java)
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, widgetId * 10 + 7, edit, flags))
