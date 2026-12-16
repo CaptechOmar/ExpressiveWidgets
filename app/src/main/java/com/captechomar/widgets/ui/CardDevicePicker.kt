@@ -46,6 +46,7 @@ fun CardTapAction(cfg: WidgetConfig, onChange: (WidgetConfig) -> Unit) {
     TapActionEditor(
         action = cfg.tapActions[TapAction.CARD] ?: TapAction(),
         onChange = { onChange(cfg.copy(tapActions = cfg.tapActions + (TapAction.CARD to it))) },
+        pick = TapPick.BATTERY,
     )
 }
 

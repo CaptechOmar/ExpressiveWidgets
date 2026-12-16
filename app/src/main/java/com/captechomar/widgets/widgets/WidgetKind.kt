@@ -355,6 +355,7 @@ object DrawingKind : WidgetKind {
 internal fun openable(context: Context, intent: Intent): Intent {
     val pm = context.packageManager
     val pkg = intent.component?.packageName ?: intent.`package` ?: return intent
+    if (pkg == context.packageName) return intent
     if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) return intent
     // a screen an app lists is only usable if it is exported and open to everyone; resolving alone says yes to hidden ones
     fun startable(i: Intent): Boolean = try {

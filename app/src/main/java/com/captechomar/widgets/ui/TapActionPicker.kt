@@ -34,6 +34,7 @@ import com.captechomar.widgets.data.TapAction
 /** Which apps the "open an app" list offers, and how the default reads. */
 enum class TapPick(val base: Intent?, val defaultText: String, val describeDefault: String, val openText: String, val full: Boolean = false) {
     ANY(null, "Open this app (default)", "Opens this app", "Open an app…", true),
+    BATTERY(null, "Open this app (default)", "Opens this app", "Open an app…", true),
     WIDGET(null, "Open these settings (default)", "Opens these settings", "Open an app…", true),
     CLOCK(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS), "Open the clock app (default)", "Opens your clock app", "Choose a clock app…"),
     CALENDAR(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), "Open the calendar app (default)", "Opens your calendar app", "Choose a calendar app…"),
@@ -45,6 +46,7 @@ fun TapActionEditor(action: TapAction, onChange: (TapAction) -> Unit, pick: TapP
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var activityDialog by remember { mutableStateOf(false) }
+    var systemDialog by remember { mutableStateOf(false) }
     // 0 = picking an app, 1 = picking a shortcut provider, 2 = running the shortcut's own setup screen
     var stage by remember { mutableStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -99,7 +101,7 @@ fun TapActionEditor(action: TapAction, onChange: (TapAction) -> Unit, pick: TapP
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-    if (menu && !activityDialog) {
+    if (menu && !activityDialog && !systemDialog) {
         AlertDialog(
             onDismissRequest = { menu = false },
             title = { Text("When tapped") },
@@ -111,6 +113,13 @@ fun TapActionEditor(action: TapAction, onChange: (TapAction) -> Unit, pick: TapP
                         error = null; stage = 0
                         launcher.launch(pickerFor(pick.base ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)))
                     }
+                    if (pick == TapPick.BATTERY) {
+                        Option("Open battery settings") {
+                            SystemActions.all.firstOrNull { it.id == "battery" }?.let { onChange(SystemActions.action(context, it)) }
+                            menu = false
+                        }
+                    }
+                    Option("System actions…") { systemDialog = true }
                     if (pick.full) {
                         Option("Open an activity…") { activityDialog = true }
                         Option("Run a shortcut…") {
@@ -121,6 +130,25 @@ fun TapActionEditor(action: TapAction, onChange: (TapAction) -> Unit, pick: TapP
                 }
             },
             confirmButton = { TextButton(onClick = { menu = false }) { Text("Close") } },
+        )
+    }
+
+    if (menu && systemDialog) {
+        AlertDialog(
+            onDismissRequest = { systemDialog = false },
+            title = { Text("System actions") },
+            text = {
+                Column {
+                    SystemActions.all.forEach { e ->
+                        Option(e.label) { onChange(SystemActions.action(context, e)); systemDialog = false; menu = false }
+                    }
+                    Text(
+                        "Wi-Fi, Bluetooth and mobile data open their system panel, as Android doesn't let apps switch them directly.",
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { systemDialog = false }) { Text("Back") } },
         )
     }
 

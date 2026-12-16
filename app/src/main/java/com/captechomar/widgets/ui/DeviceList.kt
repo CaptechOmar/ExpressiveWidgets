@@ -222,7 +222,7 @@ private fun DeviceSettingsDialog(
                     )
                 }
                 Text("When tapped", style = MaterialTheme.typography.titleMedium)
-                TapActionEditor(action, onAction)
+                TapActionEditor(action, onAction, TapPick.BATTERY)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
