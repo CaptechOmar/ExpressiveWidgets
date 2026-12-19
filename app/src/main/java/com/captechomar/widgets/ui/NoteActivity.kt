@@ -58,6 +58,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
@@ -81,45 +87,86 @@ import com.captechomar.widgets.widgets.PlaypenFonts
 import com.captechomar.widgets.widgets.WidgetUpdater
 import kotlinx.coroutines.delay
 
-/** One checklist line being edited; [id] keeps its text field when lines above it are removed. */
-private class EditItem(val id: Int, val text: String, val checked: Boolean)
+/** One line being edited; [id] keeps its text field when lines above it are removed. */
+private class EditItem(val id: Int, val text: String, val checked: Boolean, val box: Boolean)
 
-/** What is being edited: the text, or the checklist, and which kind it is. */
+/** What is being edited: lines of text, each with or without a tick box. */
 private class NoteState(initial: Note) {
-    var checklist by mutableStateOf(initial.checklist)
-    var text by mutableStateOf(initial.text)
-    var nextId = initial.items.size + 1
+    var nextId = 0
     var focusId by mutableIntStateOf(-1)
-    val items = mutableStateListOf<EditItem>().also { l -> initial.items.forEachIndexed { i, it -> l += EditItem(i, it.text, it.checked) } }
+    /** The line the cursor was last in; the checklist button acts on it. */
+    var currentId by mutableIntStateOf(-1)
+    val items = mutableStateListOf<EditItem>()
 
-    fun note(): Note {
-        val list = items.map { NoteItem(it.text.trim(), it.checked) }.filter { it.text.isNotEmpty() }
-        return Note(checklist, text, list)
+    init {
+        initial.items.forEach { items += EditItem(nextId++, it.text, it.checked, it.box) }
+        if (items.isEmpty()) items += EditItem(nextId++, "", false, false)
+        focusId = items.last().id
+        currentId = focusId
     }
 
+    fun note() = Note(items.map { NoteItem(it.text.trim(), it.checked, it.box) }.filter { it.text.isNotEmpty() })
+
+    private fun indexOfCurrent() = items.indexOfFirst { it.id == currentId }.takeIf { it >= 0 } ?: items.lastIndex
+
+    /** Whether the line the cursor is in has a box. */
+    val currentBox get() = items.getOrNull(indexOfCurrent())?.box == true
+
+    /** Gives the current line a box, or takes it away; the other lines keep theirs. */
+    fun toggleBox() {
+        val i = indexOfCurrent()
+        val it = items.getOrNull(i) ?: return
+        items[i] = EditItem(it.id, it.text, it.checked, !it.box)
+        focusId = it.id
+    }
+
+    /** A new checklist line at the end. */
     fun addItem() {
         val id = nextId++
-        items += EditItem(id, "", false)
+        items += EditItem(id, "", false, true)
         focusId = id
+        currentId = id
     }
 
-    /** Text to checklist keeps the ticks of lines that have the same words; back again every item is a line. */
-    fun switchMode() {
-        if (!checklist) {
-            val made = Note.itemsFromText(text, items.map { NoteItem(it.text.trim(), it.checked) })
-            items.clear()
-            made.forEach { items += EditItem(nextId++, it.text, it.checked) }
-            if (items.isEmpty()) addItem() else focusId = -1
-        } else {
-            text = Note.textFromItems(items.map { NoteItem(it.text, it.checked) })
+    /** Text typed into line [index]: a line break splits it, and the new line has a box if this one has. */
+    fun edit(index: Int, text: String) {
+        val cur = items[index]
+        if (!text.contains('\n')) {
+            items[index] = EditItem(cur.id, text, cur.checked, cur.box)
+            return
         }
-        checklist = !checklist
+        val parts = text.split('\n')
+        items[index] = EditItem(cur.id, parts.first(), cur.checked, cur.box)
+        var at = index
+        var last = cur.id
+        parts.drop(1).forEach { part ->
+            val id = nextId++
+            items.add(++at, EditItem(id, part, false, cur.box))
+            last = id
+        }
+        focusId = last
+        currentId = last
+    }
+
+    /** Backspace on an empty line: first its box goes, then the line. */
+    fun backspaceEmpty(index: Int) {
+        val cur = items[index]
+        if (cur.box) {
+            items[index] = EditItem(cur.id, cur.text, cur.checked, false)
+        } else if (items.size > 1) {
+            items.removeAt(index)
+            val prev = items[(index - 1).coerceAtLeast(0)]
+            focusId = prev.id
+            currentId = prev.id
+        }
     }
 
     fun clear() {
-        text = ""
         items.clear()
-        if (checklist) addItem()
+        val id = nextId++
+        items += EditItem(id, "", false, false)
+        focusId = id
+        currentId = id
     }
 }
 
@@ -242,46 +289,40 @@ private fun NoteBox(s: NoteState, cfg: WidgetConfig, bg: Int, ink: Int, accent: 
         val pad = side * 0.085f
         val fontSize = with(LocalDensity.current) { (side * 0.09f * cfg.noteSize.coerceIn(50, 200) / 100f).toSp() }
         val style = TextStyle(fontFamily = font, fontSize = fontSize, color = inkColor, lineHeight = fontSize * 1.3f)
-        val focus = remember { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
-        LaunchedEffect(Unit) {
-            delay(250)
-            if (!s.checklist) {
-                focus.requestFocus()
-                keyboard?.show()
-            }
-        }
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(radius)).background(Color(bg))) {
-            if (!s.checklist) {
-                if (s.text.isEmpty()) Text("Write here", style = style, modifier = Modifier.align(Alignment.Center).alpha(0.5f))
-                BasicTextField(
-                    value = s.text, onValueChange = { s.text = it }, textStyle = style, cursorBrush = SolidColor(inkColor),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxSize().padding(pad).focusRequester(focus),
-                )
-            } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = pad * 0.5f, vertical = pad)) {
-                    if (s.items.isEmpty()) Text("Add an item with +", style = style, modifier = Modifier.padding(start = pad * 0.5f).alpha(0.5f))
-                    s.items.forEachIndexed { index, item ->
-                        val itemFocus = remember(item.id) { FocusRequester() }
-                        LaunchedEffect(s.focusId) {
-                            if (s.focusId == item.id) {
-                                itemFocus.requestFocus()
-                                keyboard?.show()
-                            }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = pad * 0.5f, vertical = pad)) {
+                s.items.forEachIndexed { index, item ->
+                    val itemFocus = remember(item.id) { FocusRequester() }
+                    LaunchedEffect(s.focusId, item.id) {
+                        if (s.focusId == item.id) {
+                            delay(120)
+                            runCatching { itemFocus.requestFocus() }
+                            keyboard?.show()
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    }
+                    Row(verticalAlignment = Alignment.Top) {
+                        if (item.box) {
                             Checkbox(
-                                checked = item.checked, onCheckedChange = { s.items[index] = EditItem(item.id, item.text, it) },
+                                checked = item.checked, onCheckedChange = { s.items[index] = EditItem(item.id, item.text, it, true) },
                                 colors = CheckboxDefaults.colors(checkedColor = Color(accent), checkmarkColor = Color(bg), uncheckedColor = inkColor),
                             )
+                        }
+                        Box(Modifier.weight(1f).padding(start = if (item.box) 0.dp else pad * 0.5f, top = if (item.box) 12.dp else 6.dp, bottom = 6.dp)) {
+                            if (item.text.isEmpty() && s.items.size == 1) Text("Write here", style = style, modifier = Modifier.alpha(0.5f))
                             BasicTextField(
-                                value = item.text, onValueChange = { s.items[index] = EditItem(item.id, it, item.checked) },
+                                value = item.text, onValueChange = { s.edit(index, it) },
                                 textStyle = style.copy(color = inkColor.copy(alpha = if (item.checked) 0.55f else 1f)),
-                                cursorBrush = SolidColor(inkColor), singleLine = true,
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                                keyboardActions = KeyboardActions(onNext = { s.addItem() }),
-                                modifier = Modifier.weight(1f).focusRequester(itemFocus),
+                                cursorBrush = SolidColor(inkColor),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                modifier = Modifier.fillMaxWidth().focusRequester(itemFocus)
+                                    .onFocusChanged { if (it.isFocused) s.currentId = item.id }
+                                    .onPreviewKeyEvent { e ->
+                                        if (e.key == Key.Backspace && e.type == KeyEventType.KeyDown && item.text.isEmpty()) {
+                                            s.backspaceEmpty(index)
+                                            true
+                                        } else false
+                                    },
                             )
                         }
                     }
@@ -291,14 +332,14 @@ private fun NoteBox(s: NoteState, cfg: WidgetConfig, bg: Int, ink: Int, accent: 
     }
 }
 
-/** Checklist on or off, add an item, and wipe the note: buttons like the handwriting ones. */
+/** A tick box on the current line or not, add a checklist item, and wipe the note: buttons like the handwriting ones. */
 @Composable
 private fun NoteToolbar(s: NoteState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        FilledIconToggleButton(checked = s.checklist, onCheckedChange = { s.switchMode() }) {
+        FilledIconToggleButton(checked = s.currentBox, onCheckedChange = { s.toggleBox() }) {
             Icon(painterResource(R.drawable.dr_checklist), contentDescription = "Checklist")
         }
-        IconButton(onClick = { s.addItem() }, enabled = s.checklist) {
+        IconButton(onClick = { s.addItem() }) {
             Icon(painterResource(R.drawable.dr_add), contentDescription = "Add item")
         }
         IconButton(onClick = { s.clear() }, enabled = !s.note().isEmpty) {

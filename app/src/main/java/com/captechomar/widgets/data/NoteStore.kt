@@ -5,27 +5,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** One line of a checklist. */
-data class NoteItem(val text: String, val checked: Boolean = false)
+/** One line of a note; a line with a [box] is a checklist item, one without is plain text. */
+data class NoteItem(val text: String, val checked: Boolean = false, val box: Boolean = true)
 
-/**
- * A note: plain [text], or a checklist of [items] when [checklist] is on. Both are kept, so switching to a checklist
- * and back doesn't lose what was typed.
- */
-data class Note(val checklist: Boolean = false, val text: String = "", val items: List<NoteItem> = emptyList()) {
-    val isEmpty get() = if (checklist) items.none { it.text.isNotBlank() } else text.isBlank()
+/** A note: lines, each of which may or may not have a tick box. */
+data class Note(val items: List<NoteItem> = emptyList()) {
+    val isEmpty get() = items.none { it.text.isNotBlank() }
 
     companion object {
-        /** The lines of [text] as checklist items, keeping the checks of [old] items that have the same words. */
-        fun itemsFromText(text: String, old: List<NoteItem> = emptyList()): List<NoteItem> {
-            val pool = old.toMutableList()
-            return text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { line ->
-                val at = pool.indexOfFirst { it.text.trim() == line }
-                if (at >= 0) pool.removeAt(at).copy(text = line) else NoteItem(line)
-            }
-        }
-
-        fun textFromItems(items: List<NoteItem>) = items.map { it.text.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+        /** Plain text as lines without boxes. */
+        fun of(text: String) = Note(text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { NoteItem(it, box = false) })
     }
 }
 
@@ -39,10 +28,14 @@ object NoteStore {
         else {
             val o = JSONObject(f.readText())
             val arr = o.optJSONArray("items") ?: JSONArray()
-            Note(
-                o.optBoolean("checklist"), o.optString("text"),
-                (0 until arr.length()).map { arr.getJSONObject(it).let { i -> NoteItem(i.optString("t"), i.optBoolean("c")) } },
-            )
+            val list = (0 until arr.length()).map { arr.getJSONObject(it).let { i -> NoteItem(i.optString("t"), i.optBoolean("c"), i.optBoolean("b", true)) } }
+            when {
+                // notes saved before lines could differ: a plain note was its text, a checklist had a box on every line
+                o.has("lines") -> Note(list)
+                o.optBoolean("checklist") -> Note(list)
+                o.optString("text").isNotBlank() -> Note.of(o.optString("text"))
+                else -> Note(list)
+            }
         }
     } catch (_: Throwable) {
         Note()
@@ -50,8 +43,8 @@ object NoteStore {
 
     fun save(context: Context, id: Int, note: Note) {
         try {
-            val o = JSONObject().put("checklist", note.checklist).put("text", note.text)
-                .put("items", JSONArray().also { a -> note.items.forEach { a.put(JSONObject().put("t", it.text).put("c", it.checked)) } })
+            val o = JSONObject().put("lines", true)
+                .put("items", JSONArray().also { a -> note.items.forEach { a.put(JSONObject().put("t", it.text).put("c", it.checked).put("b", it.box)) } })
             val tmp = File(file(context, id).path + ".tmp")
             tmp.writeText(o.toString())
             tmp.renameTo(file(context, id))
@@ -62,7 +55,7 @@ object NoteStore {
     /** Ticks or unticks item [index] of the checklist (the widget's tap). */
     fun toggle(context: Context, id: Int, index: Int) {
         val note = load(context, id)
-        if (index !in note.items.indices) return
+        if (index !in note.items.indices || !note.items[index].box) return
         save(context, id, note.copy(items = note.items.mapIndexed { i, it -> if (i == index) it.copy(checked = !it.checked) else it }))
     }
 

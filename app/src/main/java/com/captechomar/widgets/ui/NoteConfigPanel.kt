@@ -34,7 +34,7 @@ fun NoteConfigPanel(widgetId: Int, kind: WidgetKind, saveLabel: String, onSaved:
     val context = LocalContext.current
     var cfg by remember { mutableStateOf(WidgetPrefs.load(context, widgetId, kind.defaultConfig)) }
     val note = remember { NoteStore.load(context, widgetId) }
-    val preview = remember(cfg) { NoteRenderer.render(context, cfg, 800, 480, note.takeUnless { it.isEmpty } ?: com.captechomar.widgets.data.Note(false, "Pick up the parcel, call Sam and plan the weekend.")) }
+    val preview = remember(cfg) { NoteRenderer.render(context, cfg, 800, 480, note.takeUnless { it.isEmpty } ?: com.captechomar.widgets.data.Note.of("Pick up the parcel, call Sam and plan the weekend.")) }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Image(
