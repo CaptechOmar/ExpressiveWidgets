@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import com.captechomar.widgets.R
 import com.captechomar.widgets.ui.tools.ToolsTab
 import com.captechomar.widgets.ui.tools.smoothShape
@@ -275,12 +276,7 @@ private fun WidgetsTab(refresh: Int, wide: Boolean = false) {
 /** Tablet layout: the widgets that can be added on the left, the ones already placed on the right. */
 @Composable
 private fun WidgetsTabWide(refresh: Int) {
-    Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        AddPane(refresh, listBelow = false, Modifier.weight(1f).fillMaxHeight(), horizontalPadding = 0.dp)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            WidgetList(refresh, firstSlot = 0)
-        }
-    }
+    AddPane(refresh, listBelow = false, Modifier.fillMaxSize(), sideList = true)
 }
 
 /**
@@ -289,7 +285,7 @@ private fun WidgetsTabWide(refresh: Int) {
  * categories) and Back takes it away again. With [listBelow] the widgets already placed follow the cards.
  */
 @Composable
-private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp) {
+private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp, sideList: Boolean = false) {
     // a new random shape for every widget each time the app is opened
     val seed = rememberSaveable { Random.nextInt() }
     val shapes = remember(seed) { SHAPES.shuffled(Random(seed)) }
@@ -322,7 +318,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
         if (picker >= 0 && !closing) scope.launch {
             closing = true
             // the cards clear while the page leaves, then come back one after another
-            if (listBelow) rootAnim?.hide()
+            if (listBelow || sideList) rootAnim?.hide()
             leave.animateTo(1f, tween(170))
             // the page is taken out first; only a few frames later, once it is really gone, is the animation reset,
             // so the page can't pop back for a frame (the flash on older Android versions)
@@ -330,14 +326,15 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
             repeat(3) { androidx.compose.runtime.withFrameNanos { } }
             leave.snapTo(0f)
             closing = false
-            if (listBelow) rootAnim?.reveal()
+            if (listBelow || sideList) rootAnim?.reveal()
         }
     }
     BackHandler(enabled = picker >= 0 && !closing) { close() }
 
     Box(modifier) {
+        val cardsColumn: @Composable (Modifier) -> Unit = { mod ->
         Column(
-            Modifier
+            mod
                 .fillMaxSize()
                 // the cards fade out as the picker comes in and back in as it leaves
                 .graphicsLayer { alpha = if (picker >= 0) 1f - enter.value * (1f - leave.value) else 1f }
@@ -365,6 +362,20 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
             }
             if (listBelow) WidgetList(refresh, firstSlot = slot)
         }
+        }
+        if (sideList) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                cardsColumn(Modifier.weight(1f))
+                Column(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .graphicsLayer { alpha = if (picker >= 0) 1f - enter.value * (1f - leave.value) else 1f }
+                        .verticalScroll(rememberScrollState()).padding(vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WidgetList(refresh, firstSlot = 0)
+                }
+            }
+        } else cardsColumn(Modifier)
         if (picker >= 0) {
             Box(
                 Modifier
@@ -385,9 +396,15 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                             .padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 20.dp + bottomPad),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        WidgetPickerContent(WidgetKinds.all[picker], onBack = close, onPickFolder = { folderPicking = it })
+                        // fullscreen on a tablet in landscape: the page keeps a readable width in the middle
+                        Column(
+                            (if (sideList) Modifier.widthIn(max = 860.dp).padding(horizontal = 16.dp) else Modifier).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            WidgetPickerContent(WidgetKinds.all[picker], onBack = close, onPickFolder = { folderPicking = it })
+                        }
                     }
                 }
             }
