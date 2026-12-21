@@ -398,12 +398,20 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                             .padding(start = horizontalPadding, end = horizontalPadding, top = 20.dp, bottom = 20.dp + bottomPad),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        // fullscreen on a tablet in landscape: the page keeps a readable width in the middle
-                        Column(
-                            (if (sideList) Modifier.widthIn(max = 860.dp).padding(horizontal = 16.dp) else Modifier).fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            WidgetPickerContent(WidgetKinds.all[picker], onBack = close, onPickFolder = { folderPicking = it })
+                        // fullscreen on a tablet in landscape: cards sit in columns like the tools lists
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val cols = if (sideList) (maxWidth / 360.dp).toInt().coerceIn(1, 3) else 1
+                            Column(
+                                (if (sideList) Modifier.padding(horizontal = 16.dp) else Modifier).fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                // the Shortcuts page has its own wide layout, so it keeps a phone-like width
+                                if (sideList && WidgetKinds.all[picker] === com.captechomar.widgets.widgets.ShortcutsKind) {
+                                    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        WidgetPickerContent(WidgetKinds.all[picker], onBack = close, onPickFolder = { folderPicking = it })
+                                    }
+                                } else WidgetPickerContent(WidgetKinds.all[picker], onBack = close, columns = cols, onPickFolder = { folderPicking = it })
+                            }
                         }
                     }
                 }

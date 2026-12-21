@@ -459,7 +459,7 @@ private fun duotone(dark: Color, light: Color): ColorFilter {
  * launcher to add it to the home screen.
  */
 @Composable
-internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFolder: (com.captechomar.widgets.widgets.AppPickKind) -> Unit = {}) {
+internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, columns: Int = 1, onPickFolder: (com.captechomar.widgets.widgets.AppPickKind) -> Unit = {}) {
     val context = LocalContext.current
     Box(Modifier.pageItem(0)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -507,28 +507,38 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, onPickFol
         else if (v.kind is com.captechomar.widgets.widgets.WeatherTilesKind && last != null && last.size == 1 && last.first().kind is com.captechomar.widgets.widgets.WeatherTilesKind) rows[rows.lastIndex] = last + v
         else rows += listOf(v)
     }
-    rows.forEachIndexed { i, row ->
-        if (row.size == 1) {
-            val variant = row[0]
-            Container(Modifier.pageItem(1 + i).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
-                // the Music page shows pictures only
-                if (kind !== com.captechomar.widgets.widgets.MusicKind) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(variant.title, style = MaterialTheme.typography.titleLarge)
-                    Text(variant.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    @Composable
+    fun Cell(i: Int, row: List<WidgetVariant>, modifier: Modifier) {
+        Column(modifier) {
+            if (row.size == 1) {
+                val variant = row[0]
+                Container(Modifier.pageItem(1 + i).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
+                    // the Music page shows pictures only
+                    if (kind !== com.captechomar.widgets.widgets.MusicKind) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(variant.title, style = MaterialTheme.typography.titleLarge)
+                        Text(variant.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    VariantPreview(kind, variant)
                 }
-                VariantPreview(kind, variant)
-            }
-        } else {
-            // each shape is a card of its own, side by side
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEachIndexed { n, variant ->
-                    Container(Modifier.weight(1f).pageItem(1 + i + n).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
-                        // on the Goals page the card is named after the widget, not the shape
-                        if (kind !== com.captechomar.widgets.widgets.MusicKind) Text(if (kind === SavingsKind) (variant.kind ?: kind).title else variant.title, style = MaterialTheme.typography.titleLarge)
-                        VariantPreview(kind, variant, fill = true)
+            } else {
+                // each shape is a card of its own, side by side
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEachIndexed { n, variant ->
+                        Container(Modifier.weight(1f).pageItem(1 + i + n).clip(RoundedCornerShape(28.dp)).clickable { WidgetVariants.requestAdd(context, kind, variant) }) {
+                            // on the Goals page the card is named after the widget, not the shape
+                            if (kind !== com.captechomar.widgets.widgets.MusicKind) Text(if (kind === SavingsKind) (variant.kind ?: kind).title else variant.title, style = MaterialTheme.typography.titleLarge)
+                            VariantPreview(kind, variant, fill = true)
+                        }
                     }
                 }
             }
+        }
+    }
+    // a wide window (a tablet in landscape) lays the cards out in columns, as the tools lists do
+    rows.chunked(columns).forEachIndexed { g, group ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            group.forEachIndexed { n, row -> Cell(g * columns + n, row, Modifier.weight(1f)) }
+            repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
