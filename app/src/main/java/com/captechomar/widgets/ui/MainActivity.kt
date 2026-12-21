@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
 import com.captechomar.widgets.R
 import com.captechomar.widgets.ui.tools.ToolsTab
