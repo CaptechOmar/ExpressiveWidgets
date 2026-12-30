@@ -17,6 +17,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- the apps that can search, for the Search widget's app list -->
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
         <!-- the default browser, for the Search widget's incognito button -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -455,6 +459,13 @@
 
         <activity
             android:name=".ui.DrawActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ExpressiveWidgets.Overlay" />
+
+        <activity
+            android:name=".ui.SearchPickActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""

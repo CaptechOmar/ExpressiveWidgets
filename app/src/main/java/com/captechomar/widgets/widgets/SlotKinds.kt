@@ -223,18 +223,58 @@ object SearchIntents {
     private fun launch(context: Context, pkg: String): Intent? = context.packageManager.getLaunchIntentForPackage(pkg)
 
     /** Search apps that are offered first when the search pill is tapped. */
-    private val searchApps = listOf(
+    val searchApps = listOf(
         GOOGLE, "com.duckduckgo.mobile.android", "ai.perplexity.app.android", "com.brave.browser",
         "com.openai.chatgpt", "com.microsoft.bing", "org.mozilla.firefox", "com.android.chrome",
     )
 
-    /** A picker with every search app, so no one app is chosen for you. */
-    fun search(context: Context): List<Intent> {
-        val initial = searchApps.mapNotNull { launch(context, it) }.toTypedArray()
-        val chooser = Intent.createChooser(Intent(Intent.ACTION_WEB_SEARCH), "Search with")
-        if (initial.isNotEmpty()) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, initial)
-        return listOf(chooser)
+    /** An app that can search: what it is called, its icon, and the intent that opens it. */
+    class Candidate(val key: String, val label: String, val icon: android.graphics.drawable.Drawable, val intent: Intent)
+
+    /** Every app that can search: the ones that take a web search, then the known search apps that don't. */
+    fun candidates(context: Context): List<Candidate> {
+        val pm = context.packageManager
+        val out = LinkedHashMap<String, Candidate>()
+        fun add(pkg: String, label: CharSequence, icon: android.graphics.drawable.Drawable, intent: Intent) {
+            out.getOrPut(pkg) { Candidate(pkg, label.toString(), icon, intent) }
+        }
+        try {
+            // known search apps first, in their order
+            val handlers = pm.queryIntentActivities(Intent(Intent.ACTION_WEB_SEARCH), 0).associateBy { it.activityInfo.packageName }
+            for (pkg in searchApps) {
+                val h = handlers[pkg]
+                if (h != null) add(pkg, h.loadLabel(pm), h.loadIcon(pm), Intent(Intent.ACTION_WEB_SEARCH).setClassName(pkg, h.activityInfo.name))
+                else launch(context, pkg)?.let { l ->
+                    val info = pm.getApplicationInfo(pkg, 0)
+                    add(pkg, info.loadLabel(pm), info.loadIcon(pm), l)
+                }
+            }
+            handlers.forEach { (pkg, h) ->
+                add(pkg, h.loadLabel(pm), h.loadIcon(pm), Intent(Intent.ACTION_WEB_SEARCH).setClassName(pkg, h.activityInfo.name))
+            }
+        } catch (_: Throwable) {
+        }
+        return out.values.toList()
     }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("search_default", Context.MODE_PRIVATE)
+
+    /** The app the user chose to always search with, or null to ask each time (also when it is no longer installed). */
+    fun defaultCandidate(context: Context): Candidate? {
+        val key = prefs(context).getString("pkg", null) ?: return null
+        val found = candidates(context).firstOrNull { it.key == key }
+        if (found == null) prefs(context).edit().remove("pkg").apply()
+        return found
+    }
+
+    fun setDefault(context: Context, key: String?) {
+        prefs(context).edit().apply { if (key == null) remove("pkg") else putString("pkg", key) }.apply()
+    }
+
+    /** The chosen search app, or our own list of search apps to choose from (where one can be made the default). */
+    fun search(context: Context): List<Intent> =
+        defaultCandidate(context)?.let { listOf(it.intent) }
+            ?: listOf(Intent(context, com.captechomar.widgets.ui.SearchPickActivity::class.java))
 
     /** The assistant overlay first (the one the power button opens), then Gemini, then Google's AI Mode. */
     fun assistant(context: Context): List<Intent> = listOfNotNull(
