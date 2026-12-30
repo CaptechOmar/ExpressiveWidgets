@@ -13,8 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -101,18 +100,24 @@ class SearchPickActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppGrid(apps: List<SearchIntents.Candidate>, modifier: Modifier = Modifier, onPick: (SearchIntents.Candidate) -> Unit) {
-    FlowRow(modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        apps.forEach { app ->
-            val bmp = remember(app.key) { app.icon.toBitmap(128, 128).asImageBitmap() }
-            Column(
-                Modifier.width(80.dp).clip(RoundedCornerShape(16.dp)).clickable { onPick(app) }.padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Image(bmp, null, Modifier.size(52.dp))
-                Text(app.label, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    // four to a line, every cell one line of name tall, so the list is only as tall as its apps need
+    val cols = 4
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        apps.chunked(cols).forEach { group ->
+            Row(Modifier.fillMaxWidth()) {
+                group.forEach { app ->
+                    val bmp = remember(app.key) { app.icon.toBitmap(128, 128).asImageBitmap() }
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onPick(app) }.padding(vertical = 8.dp, horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Image(bmp, null, Modifier.size(52.dp))
+                        Text(app.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    }
+                }
+                repeat(cols - group.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
