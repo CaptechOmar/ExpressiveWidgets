@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.size
@@ -164,4 +166,59 @@ fun TwoPane(
             }
         }
     }
+}
+
+
+/**
+ * The expressive slider: a thick rounded track that stops short of the handle, and a tall pill as the handle.
+ * The handle grows a little while it is dragged.
+ */
+@Composable
+fun ExpressiveSlider(
+    value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0, onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val dragging by source.collectIsDraggedAsState()
+    val pressed by source.collectIsPressedAsState()
+    val thumbWidth by animateDpAsState(if (dragging || pressed) 3.dp else 6.dp, label = "thumb")
+    val active = MaterialTheme.colorScheme.primary
+    val inactive = MaterialTheme.colorScheme.secondaryContainer
+    androidx.compose.material3.Slider(
+        value = value, onValueChange = onValueChange, modifier = modifier, valueRange = valueRange, steps = steps,
+        onValueChangeFinished = onValueChangeFinished, interactionSource = source,
+        thumb = {
+            androidx.compose.foundation.layout.Box(Modifier.size(width = thumbWidth, height = 44.dp).background(active, RoundedCornerShape(3.dp)))
+        },
+        track = { state ->
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+                val frac = ((state.value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+                val thumbPx = thumbWidth.toPx()
+                val gap = 6.dp.toPx()
+                val trackH = 24.dp.toPx()
+                val top = (size.height - trackH) / 2f
+                val cx = 6.dp.toPx() / 2f + frac * (size.width - 6.dp.toPx())
+                val outer = androidx.compose.ui.geometry.CornerRadius(trackH / 2f)
+                val inner = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+                val aEnd = cx - thumbPx / 2f - gap
+                val iStart = cx + thumbPx / 2f + gap
+                if (aEnd > 0f) {
+                    drawPath(
+                        androidx.compose.ui.graphics.Path().apply {
+                            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, top, aEnd, top + trackH, outer, inner, inner, outer))
+                        },
+                        active,
+                    )
+                }
+                if (iStart < size.width) {
+                    drawPath(
+                        androidx.compose.ui.graphics.Path().apply {
+                            addRoundRect(androidx.compose.ui.geometry.RoundRect(iStart, top, size.width, top + trackH, inner, outer, outer, inner))
+                        },
+                        inactive,
+                    )
+                }
+            }
+        },
+    )
 }

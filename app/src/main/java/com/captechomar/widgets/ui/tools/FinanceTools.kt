@@ -31,9 +31,9 @@ fun TipTool() {
         Inputs {
             NumField("Bill", bill, { bill = it })
             Text("Tip: ${tip.roundToInt()}%", style = MaterialTheme.typography.titleMedium)
-            Slider(tip, { tip = it }, valueRange = 0f..40f)
+            ExpressiveSlider(tip, { tip = it }, valueRange = 0f..40f)
             Text("People: ${people.roundToInt()}", style = MaterialTheme.typography.titleMedium)
-            Slider(people, { people = it }, valueRange = 1f..20f)
+            ExpressiveSlider(people, { people = it }, valueRange = 1f..20f)
         }
         val b = bill.toNum()
         if (b != null) {

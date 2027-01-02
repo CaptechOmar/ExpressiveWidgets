@@ -40,15 +40,21 @@ import kotlin.math.ceil
 
 private val hint @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
-/** Help-icon rows explaining each field, shown under a tool. */
+/** Help-icon rows explaining each field, shown under a tool in a soft tonal card. */
 @Composable
 fun Notes(vararg lines: String) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Notes", style = MaterialTheme.typography.titleMedium)
-        lines.forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                Icon(painterResource(R.drawable.tool_help), null, Modifier.size(20.dp).padding(top = 2.dp), tint = hint)
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = hint)
+    androidx.compose.material3.Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Notes", style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            lines.forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.size(28.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(painterResource(R.drawable.tool_help), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                        }
+                    }
+                    Text(line, style = MaterialTheme.typography.bodyMedium, color = hint, modifier = Modifier.padding(top = 3.dp))
+                }
             }
         }
     }
@@ -64,7 +70,7 @@ fun QrTool() {
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
                 label = { Text("Text or link") },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(24.dp),
                 minLines = 2, maxLines = 6,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -85,7 +91,7 @@ fun QrTool() {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f)
-                        .clip(RoundedCornerShape(28.dp)).background(Color.White).padding(24.dp),
+                        .clip(RoundedCornerShape(36.dp)).background(Color.White).padding(24.dp),
                 ) {
                     Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
                         val n = matrix.width

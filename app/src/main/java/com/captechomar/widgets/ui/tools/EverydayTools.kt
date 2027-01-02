@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
@@ -102,10 +103,16 @@ fun BarometerTool() {
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ResultCard("Air pressure", "%.1f hPa".format(hpa), trend)
-        Inputs {
-            Text("%.2f inHg".format(hpa * 0.02953), style = MaterialTheme.typography.titleMedium)
-            Text("%.1f mmHg".format(hpa * 0.750062), style = MaterialTheme.typography.titleMedium)
-            Text("About %.0f m above sea level, if the weather is average".format(altitude), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.weight(1f)) {
+                Text("%.2f inHg".format(hpa * 0.02953), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(20.dp))
+            }
+            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.weight(1f)) {
+                Text("%.1f mmHg".format(hpa * 0.750062), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(20.dp))
+            }
+        }
+        androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+            Text("About %.0f m above sea level, if the weather is average".format(altitude), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(20.dp))
         }
     }
 }

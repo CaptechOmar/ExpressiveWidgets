@@ -259,7 +259,7 @@ internal fun NumberSlider(label: String, value: Int, range: IntRange, onChange: 
             Text(label, style = MaterialTheme.typography.titleMedium)
             Text(value.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         }
-        Slider(
+        com.captechomar.widgets.ui.tools.ExpressiveSlider(
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
