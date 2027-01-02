@@ -405,7 +405,7 @@ private fun ToolsPages(
                             val isWide = wideFirst && idx == 0
                             CategoryCard(tiles[idx], idx, isWide, Modifier.weight(if (isWide) 2f.coerceAtMost(tileCols.toFloat()) else 1f).pageItem(base + idx)) { setCategory(tiles[idx].id) }
                         }
-                        val used = group.sumOf { if (wideFirst && it == 0) 2 else 1 }
+                        val used = group.size + (if (wideFirst && 0 in group) 1 else 0)
                         repeat((tileCols - used).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
