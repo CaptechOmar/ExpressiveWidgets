@@ -78,7 +78,7 @@ private fun blob(x: Float, y: Float, w: Float, h: Float, phase: Float, seed: Flo
 /** Breathe in and out with two blobs: pick how long, then follow the one that grows. */
 @Composable
 fun BreathingTool() {
-    var minutes by rememberSaveable { mutableIntStateOf(2) }
+    var minutes by rememberSaveable { mutableIntStateOf(1) }
     var running by rememberSaveable { mutableStateOf(false) }
     var finished by rememberSaveable { mutableStateOf(false) }
 
