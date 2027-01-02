@@ -1,6 +1,5 @@
 package com.captechomar.widgets.ui.tools
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -12,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -78,15 +79,14 @@ fun BreathingTool() {
         if (!running) {
             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    if (finished) "Well done. Take a moment before you go on." else "How long would you like to breathe for?",
+                    if (finished) "Well done. Take a moment before you go on." else "How many minutes would you like to breathe for?",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Choice(DURATIONS.map { "$it min" }, DURATIONS.indexOf(minutes).coerceAtLeast(0)) { minutes = DURATIONS[it] }
+                Choice(DURATIONS.map { "$it" }, DURATIONS.indexOf(minutes).coerceAtLeast(0)) { minutes = DURATIONS[it] }
                 Text(
                     "Breathe in for four seconds as the lower shape grows, then out for four as the upper one does.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                BreathingBlobs(level = if (finished) 0.5f else 1f, label = "Ready", phase = 0f)
             }
             Button(onClick = { finished = false; running = true }, modifier = Modifier.fillMaxWidth()) { Text(if (finished) "Again" else "Start") }
         } else {
@@ -142,7 +142,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Session(seconds: Int,
     }
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
-        BreathingBlobs(level.value, if (breatheIn) "Breathe in" else "Breathe out", phase)
+        BreathingBlobs(level.value, breatheIn, phase)
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Text("%d:%02d left".format(left / 60, left % 60), style = MaterialTheme.typography.titleMedium)
@@ -150,27 +150,45 @@ private fun androidx.compose.foundation.layout.ColumnScope.Session(seconds: Int,
     }
 }
 
-/** The two blobs: at [level] 1 the lower one is large and the upper one small, at 0 the other way round. */
+/**
+ * The two blobs: at [level] 1 the lower one is large and the upper one small, at 0 the other way round. "Breathe in"
+ * is written in the lower blob and follows it as it grows; "Breathe out" comes from the upper one.
+ */
 @Composable
-private fun BreathingBlobs(level: Float, label: String, phase: Float) {
+private fun BreathingBlobs(level: Float, breatheIn: Boolean, phase: Float) {
     val scheme = MaterialTheme.colorScheme
     val top = scheme.primaryContainer
     val bottom = scheme.tertiaryContainer
-    Box(Modifier.fillMaxSize().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+    val inAlpha by androidx.compose.animation.core.animateFloatAsState(if (breatheIn) 1f else 0f, tween(500), label = "in")
+    val outAlpha by androidx.compose.animation.core.animateFloatAsState(if (breatheIn) 0f else 1f, tween(500), label = "out")
+    val small = 0.16f
+    val big = 0.82f
+    val gapF = 0.015f
+    val topF = small + (big - small) * (1f - level)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = 4.dp)) {
+        val hDp = maxHeight
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val gap = h * 0.015f
-            val small = 0.16f
-            val topH = h * (small + (0.82f - small) * (1f - level))
+            val gap = h * gapF
+            val topH = h * topF
             val botH = h - topH - gap
             // the upper blob is a little narrower, as in the reference
             val topInset = w * 0.04f * (0.3f + 0.7f * level)
             drawPath(blob(topInset, 0f, w - 2 * topInset, topH, phase, 0f), top)
             drawPath(blob(0f, topH + gap, w, botH, phase, 2f), bottom)
         }
-        Crossfade(label, label = "breath") { text ->
-            Text(text, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold), color = scheme.onTertiaryContainer)
-        }
+        val style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        // each word sits in the middle of its own blob
+        val topMid = hDp * topF / 2f
+        val botMid = hDp * (topF + gapF) + hDp * (1f - topF - gapF) / 2f
+        Text(
+            "Breathe out", style = style, color = scheme.onPrimaryContainer,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = topMid - 20.dp).graphicsLayer { alpha = outAlpha },
+        )
+        Text(
+            "Breathe in", style = style, color = scheme.onTertiaryContainer,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = botMid - 20.dp).graphicsLayer { alpha = inAlpha },
+        )
     }
 }
