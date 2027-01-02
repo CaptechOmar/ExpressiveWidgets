@@ -406,12 +406,7 @@ private fun AddPane(refresh: Int, listBelow: Boolean, modifier: Modifier = Modif
                                 (if (sideList) Modifier.padding(horizontal = 16.dp) else Modifier).fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                // the Shortcuts page has its own wide layout, so it keeps a phone-like width
-                                if (sideList && WidgetKinds.all[picker] === com.captechomar.widgets.widgets.ShortcutsKind) {
-                                    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        WidgetPickerContent(WidgetKinds.all[picker], onBack = close, onPickFolder = { folderPicking = it })
-                                    }
-                                } else WidgetPickerContent(WidgetKinds.all[picker], onBack = close, columns = cols, onPickFolder = { folderPicking = it })
+                                WidgetPickerContent(WidgetKinds.all[picker], onBack = close, columns = cols, onPickFolder = { folderPicking = it })
                             }
                         }
                     }

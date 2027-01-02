@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -468,8 +469,39 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, columns: 
         }
     }
     if (kind === com.captechomar.widgets.widgets.ShortcutsKind) {
-        // the Shortcuts page: the folders two to a line (each asks for its apps first), the Shortcuts Bar wide below them
         val folders = com.captechomar.widgets.widgets.WidgetKinds.folders
+        fun pin(k: WidgetKind) {
+            val awm = android.appwidget.AppWidgetManager.getInstance(context)
+            if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, k.providerClass), null, null)
+            else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
+        }
+        if (columns > 1) {
+            // a wide window: the small cards (folders, app shortcut, quick tiles) two to a column, the wide bars one to a column
+            val small = ArrayList<@Composable (Modifier) -> Unit>()
+            folders.forEachIndexed { n, folder -> small += { m -> FolderCard(folder, m.pageItem(1 + n)) { onPickFolder(folder) } } }
+            small += { m -> AppShortcutCard(m.pageItem(1 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppShortcutKind) } }
+            small += { m -> SlotCard(com.captechomar.widgets.widgets.TilesTallKind, 1f, m.pageItem(2 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesTallKind) } }
+            small += { m -> SlotCard(com.captechomar.widgets.widgets.TilesWideKind, 1f, m.pageItem(2 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesWideKind) } }
+            val bars = listOf<@Composable (Modifier) -> Unit>(
+                { m -> ShortcutsBarCard(kind, m.pageItem(3 + folders.size)) { pin(kind) } },
+                { m -> AppsBarCard(m.pageItem(4 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppsBarKind) } },
+                { m -> SlotCard(com.captechomar.widgets.widgets.SearchBarKind, 588f / 120f, m.pageItem(5 + folders.size)) { pin(com.captechomar.widgets.widgets.SearchBarKind) } },
+            )
+            small.chunked(columns * 2).forEach { group ->
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    group.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(columns * 2 - group.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            bars.chunked(columns).forEach { group ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    group.forEach { it(Modifier.weight(1f)) }
+                    repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            return
+        }
+        // the Shortcuts page: the folders two to a line (each asks for its apps first), the Shortcuts Bar wide below them
         folders.chunked(2).forEachIndexed { n, pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEachIndexed { m, folder -> FolderCard(folder, Modifier.weight(1f).pageItem(1 + n * 2 + m)) { onPickFolder(folder) } }
@@ -477,20 +509,11 @@ internal fun WidgetPickerContent(kind: WidgetKind, onBack: () -> Unit, columns: 
                 if (pair.size == 1) AppShortcutCard(Modifier.weight(1f).pageItem(1 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppShortcutKind) }
             }
         }
-        fun pin(k: WidgetKind) {
-            val awm = android.appwidget.AppWidgetManager.getInstance(context)
-            if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, k.providerClass), null, null)
-            else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
-        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SlotCard(com.captechomar.widgets.widgets.TilesTallKind, 1f, Modifier.weight(1f).pageItem(2 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesTallKind) }
             SlotCard(com.captechomar.widgets.widgets.TilesWideKind, 1f, Modifier.weight(1f).pageItem(2 + folders.size)) { pin(com.captechomar.widgets.widgets.TilesWideKind) }
         }
-        ShortcutsBarCard(kind, Modifier.pageItem(3 + folders.size)) {
-            val awm = android.appwidget.AppWidgetManager.getInstance(context)
-            if (awm.isRequestPinAppWidgetSupported) awm.requestPinAppWidget(android.content.ComponentName(context, kind.providerClass), null, null)
-            else android.widget.Toast.makeText(context, "Long-press your home screen, open Widgets and pick Warsha.", android.widget.Toast.LENGTH_LONG).show()
-        }
+        ShortcutsBarCard(kind, Modifier.pageItem(3 + folders.size)) { pin(kind) }
         AppsBarCard(Modifier.pageItem(4 + folders.size)) { onPickFolder(com.captechomar.widgets.widgets.AppsBarKind) }
         SlotCard(com.captechomar.widgets.widgets.SearchBarKind, 588f / 120f, Modifier.fillMaxWidth().pageItem(5 + folders.size)) { pin(com.captechomar.widgets.widgets.SearchBarKind) }
         return
