@@ -14,6 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,7 +95,21 @@ fun BreathingTool() {
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(onClick = { finished = false; running = true }, modifier = Modifier.fillMaxWidth()) { Text(if (finished) "Again" else "Start") }
+            // a big pill like the coin tool's Flip button; it squares off a little while held down
+            val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val pressed by press.collectIsPressedAsState()
+            val radius by animateDpAsState(if (pressed) 30.dp else 60.dp, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium), label = "radius")
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Button(
+                    onClick = { finished = false; running = true },
+                    shape = RoundedCornerShape(radius),
+                    interactionSource = press,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary,
+                    ),
+                    modifier = Modifier.fillMaxWidth(0.85f).height(120.dp),
+                ) { Text(if (finished) "Again" else "Start", style = MaterialTheme.typography.headlineMedium) }
+            }
         } else {
             Session(minutes * 60, onStop = { running = false }, onDone = { running = false; finished = true })
         }
