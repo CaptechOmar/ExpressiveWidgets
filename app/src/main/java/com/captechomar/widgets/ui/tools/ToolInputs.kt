@@ -2,15 +2,17 @@ package com.captechomar.widgets.ui.tools
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,14 +35,15 @@ fun NumField(label: String, value: String, onChange: (String) -> Unit, modifier:
         suffix = suffix?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         modifier = modifier,
     )
 }
 
 fun String.toNum(): Double? = replace(',', '.').toDoubleOrNull()
 
-/** Two or more choices in a row, like metric / imperial. */
+/** Two or more choices in a row, like metric / imperial: a connected button group whose selected button rounds off. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Choice(
     options: List<String>, selected: Int, modifier: Modifier = Modifier.fillMaxWidth(),
@@ -48,22 +51,61 @@ fun Choice(
     icons: List<Pair<Int, Int>>? = null,
     onSelect: (Int) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { i, text ->
-            SegmentedButton(
-                selected = i == selected,
-                onClick = { onSelect(i) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                icon = {
-                    val pair = icons?.getOrNull(i)
-                    if (pair == null) SegmentedButtonDefaults.Icon(i == selected)
-                    else androidx.compose.material3.Icon(
-                        androidx.compose.ui.res.painterResource(if (i == selected) pair.second else pair.first), null,
-                        Modifier.size(SegmentedButtonDefaults.IconSize),
-                    )
+            androidx.compose.material3.ToggleButton(
+                checked = i == selected,
+                onCheckedChange = { onSelect(i) },
+                modifier = Modifier.weight(1f).height(56.dp),
+                shapes = when (i) {
+                    0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-            ) { Text(text) }
+            ) {
+                val pair = icons?.getOrNull(i)
+                if (pair != null) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(if (i == selected) pair.second else pair.first), null,
+                        Modifier.size(20.dp),
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                }
+                Text(text, maxLines = 1, style = MaterialTheme.typography.titleMedium)
+            }
         }
+    }
+}
+
+/**
+ * A big pill button for the main action of a tool. It is a stadium that squares off a little while it is held down,
+ * like the coin tool's Flip button.
+ */
+@Composable
+fun PillButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    container: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    content: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimary,
+    label: @Composable () -> Unit,
+) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val radius by animateDpAsState(
+        if (pressed) 28.dp else 44.dp,
+        androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium), label = "radius",
+    )
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(radius),
+        interactionSource = press,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+        // the height is set first so it wins over whatever a tool passes in
+        modifier = Modifier.height(88.dp).then(modifier),
+    ) {
+        androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { label() }
     }
 }
 
@@ -74,10 +116,10 @@ fun ResultCard(
     color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primaryContainer,
     onColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
-    Surface(shape = RoundedCornerShape(28.dp), color = color, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Surface(shape = RoundedCornerShape(36.dp), color = color, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 26.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = onColor)
-            Text(value, style = MaterialTheme.typography.displaySmall, color = onColor)
+            Text(value, style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = onColor)
             if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = onColor)
         }
     }

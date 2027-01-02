@@ -74,7 +74,7 @@ fun DiceTool() {
             }
         }
         if (values.take(count).all { it > 0 }) ResultCard("Total", values.take(count).sum().toString())
-        Button(
+        PillButton(
             onClick = {
                 scope.launch {
                     rolling = true
@@ -89,7 +89,7 @@ fun DiceTool() {
             },
             enabled = !rolling,
             modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Roll", style = MaterialTheme.typography.titleMedium) }
+        ) { Text("Roll") }
     }
 }
 
@@ -160,11 +160,11 @@ fun NumberTool() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Inputs { Row2({ NumField("From", min, { v -> min = v }, it) }, { NumField("To", max, { v -> max = v }, it) }) }
         result?.let { ResultCard("Your number", it.toString()) }
-        Button(
+        PillButton(
             onClick = { if (lo != null && hi != null && lo <= hi) result = Random.nextLong(lo, hi + 1).toInt() },
             enabled = lo != null && hi != null && lo <= hi,
             modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Generate", style = MaterialTheme.typography.titleMedium) }
+        ) { Text("Generate") }
         if (lo != null && hi != null && lo > hi) Text("The first number must not be larger than the second.", color = MaterialTheme.colorScheme.error)
     }
 }
@@ -182,11 +182,11 @@ fun PickerTool() {
             )
         }
         pick?.let { ResultCard("Chosen", it) }
-        Button(
+        PillButton(
             onClick = { pick = options.randomOrNull() },
             enabled = options.size >= 2,
             modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Pick one", style = MaterialTheme.typography.titleMedium) }
+        ) { Text("Pick one") }
         if (options.size < 2) Text("Add at least two options.", style = MaterialTheme.typography.bodyMedium, color = hint, modifier = Modifier.padding(start = 4.dp))
     }
 }
@@ -255,7 +255,7 @@ fun LuckyWheelTool() {
             }
         }
         result?.let { ResultCard("The wheel says", it) }
-        Button(
+        PillButton(
             onClick = {
                 scope.launch {
                     spinning = true
@@ -305,7 +305,7 @@ fun SpinBottleTool() {
                 modifier = Modifier.size(260.dp).rotate(angle.value),
             )
         }
-        Button(
+        PillButton(
             onClick = {
                 scope.launch {
                     spinning = true
@@ -339,7 +339,7 @@ fun RockPaperScissorsTool() {
                 Text(if (pick < 0) " " else names[pick], style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(top = 12.dp))
             }
         }
-        Button(
+        PillButton(
             onClick = {
                 scope.launch {
                     shuffling = true
@@ -350,7 +350,7 @@ fun RockPaperScissorsTool() {
             },
             enabled = !shuffling,
             modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Pick one", style = MaterialTheme.typography.titleMedium) }
+        ) { Text("Pick one") }
     }
 }
 

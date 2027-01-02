@@ -84,16 +84,20 @@ fun BreathingTool() {
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (!running) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text(
                     if (finished) "Well done. Take a moment before you go on." else "How many minutes would you like to breathe for?",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 Choice(DURATIONS.map { "$it" }, DURATIONS.indexOf(minutes).coerceAtLeast(0)) { minutes = DURATIONS[it] }
-                Text(
-                    "Breathe in for four seconds as the lower shape grows, then out for four as the upper one does.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                androidx.compose.material3.Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "Breathe in for four seconds as the lower shape grows, then out for four as the upper one does.",
+                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                    )
+                }
             }
             // a big pill like the coin tool's Flip button; it squares off a little while held down
             val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
