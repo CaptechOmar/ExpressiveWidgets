@@ -173,6 +173,7 @@ fun TwoPane(
  * The expressive slider: a thick rounded track that stops short of the handle, and a tall pill as the handle.
  * The handle grows a little while it is dragged.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ExpressiveSlider(
     value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier,
