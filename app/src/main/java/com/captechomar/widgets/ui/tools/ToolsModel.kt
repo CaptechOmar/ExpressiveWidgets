@@ -55,6 +55,7 @@ object ToolCategories {
                 Tool("water", "Water intake", "How much to drink in a day", R.drawable.tool_water) { WaterTool() },
                 Tool("sleep", "Sleep calculator", "When to go to bed or wake up", R.drawable.tool_sleep) { SleepTool() },
                 Tool("bmr", "BMR", "Calories your body burns at rest", R.drawable.tool_bmr) { BmrTool() },
+                Tool("breathing", "Breathing exercise", "Breathe in and out with two moving shapes", R.drawable.tool_breathing, fill = true) { BreathingTool() },
                 Tool("heart", "Target heart rate", "Max heart rate and training zones", R.drawable.tool_heart) { HeartRateTool() },
             ),
         ),
