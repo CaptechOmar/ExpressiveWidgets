@@ -84,7 +84,7 @@ fun BreathingTool() {
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (!running) {
-            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
                     if (finished) "Well done. Take a moment before you go on." else "How many minutes would you like to breathe for?",
                     style = MaterialTheme.typography.titleMedium,
@@ -99,7 +99,8 @@ fun BreathingTool() {
             val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val pressed by press.collectIsPressedAsState()
             val radius by animateDpAsState(if (pressed) 30.dp else 60.dp, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium), label = "radius")
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            // the space below the text is the button's, so it sits in the middle of it
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Button(
                     onClick = { finished = false; running = true },
                     shape = RoundedCornerShape(radius),
