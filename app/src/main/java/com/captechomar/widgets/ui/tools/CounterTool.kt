@@ -50,30 +50,28 @@ fun CounterTool() {
                 label = { Text("Starting value") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Button(
-            onClick = { count++; tick() },
-            shape = RoundedCornerShape(36.dp),
-            modifier = Modifier.fillMaxWidth().height(110.dp),
+        PillButton(
+            onClick = { count++; tick() }, modifier = Modifier.fillMaxWidth(), height = 110.dp,
+            container = MaterialTheme.colorScheme.tertiary, content = MaterialTheme.colorScheme.onTertiary,
         ) { Text("+", style = MaterialTheme.typography.displayMedium) }
         Text(
             count.toString(),
-            style = MaterialTheme.typography.displayLarge,
+            style = MaterialTheme.typography.displayLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         )
-        FilledTonalButton(
-            onClick = { count--; tick() },
-            shape = RoundedCornerShape(36.dp),
-            modifier = Modifier.fillMaxWidth().height(110.dp),
+        PillButton(
+            onClick = { count--; tick() }, modifier = Modifier.fillMaxWidth(), height = 110.dp,
+            container = MaterialTheme.colorScheme.secondaryContainer, content = MaterialTheme.colorScheme.onSecondaryContainer,
         ) { Text("−", style = MaterialTheme.typography.displayMedium) }
-        OutlinedButton(
-            onClick = { count = start.toLongOrNull() ?: 0L; tick() },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) { Text("Reset", style = MaterialTheme.typography.titleMedium) }
+        PillButton(
+            onClick = { count = start.toLongOrNull() ?: 0L; tick() }, modifier = Modifier.fillMaxWidth(), height = 64.dp,
+            container = MaterialTheme.colorScheme.surfaceContainerHigh, content = MaterialTheme.colorScheme.onSurface,
+        ) { Text("Reset") }
     }
     }
 }

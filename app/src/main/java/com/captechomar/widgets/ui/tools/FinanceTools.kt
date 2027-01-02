@@ -130,7 +130,7 @@ fun InvestmentTool() {
             Row2({ NumField("Expected return", rate, { v -> rate = v }, it, "% / yr") }, { NumField("Time period", months, { v -> months = v }, it, "months") })
             NumField("Monthly contribution", monthly, { monthly = it })
         }
-        Button(
+        PillButton(
             onClick = {
                 val start = initial.toNum() ?: 0.0
                 val add = monthly.toNum() ?: 0.0

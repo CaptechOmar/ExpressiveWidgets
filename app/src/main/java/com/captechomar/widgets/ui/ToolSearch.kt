@@ -85,11 +85,15 @@ fun ToolSearch(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                 ) {
                     itemsIndexed(hits, key = { _, (c, t) -> "${c.id}/${t.id}" }) { i, (c, t) ->
                         Surface(
-                            shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.pageItem(1 + i).fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable { onPick("${c.id}/${t.id}") },
+                            shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.pageItem(1 + i).fillMaxWidth().clip(RoundedCornerShape(32.dp)).clickable { onPick("${c.id}/${t.id}") },
                         ) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Icon(painterResource(t.iconRes), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(48.dp)) {
+                                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                                        Icon(painterResource(t.iconRes), null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    }
+                                }
                                 Column(Modifier.weight(1f)) {
                                     Text(t.title, style = MaterialTheme.typography.titleMedium)
                                     Text("${c.title} · ${t.description}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

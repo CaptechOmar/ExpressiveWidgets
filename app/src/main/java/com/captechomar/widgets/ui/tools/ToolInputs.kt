@@ -88,12 +88,13 @@ fun PillButton(
     enabled: Boolean = true,
     container: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
     content: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimary,
+    height: androidx.compose.ui.unit.Dp = 88.dp,
     label: @Composable () -> Unit,
 ) {
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val radius by animateDpAsState(
-        if (pressed) 28.dp else 44.dp,
+        if (pressed) height * 0.32f else height / 2,
         androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium), label = "radius",
     )
     androidx.compose.material3.Button(
@@ -103,7 +104,7 @@ fun PillButton(
         interactionSource = press,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
         // the height is set first so it wins over whatever a tool passes in
-        modifier = Modifier.height(88.dp).then(modifier),
+        modifier = Modifier.height(height).then(modifier),
     ) {
         androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { label() }
     }

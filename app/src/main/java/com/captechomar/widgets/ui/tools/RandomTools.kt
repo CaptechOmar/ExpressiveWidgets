@@ -178,7 +178,7 @@ fun PickerTool() {
         Inputs {
             OutlinedTextField(
                 value = text, onValueChange = { text = it }, label = { Text("Options, one per line") },
-                shape = RoundedCornerShape(18.dp), minLines = 4, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp), minLines = 4, modifier = Modifier.fillMaxWidth(),
             )
         }
         pick?.let { ResultCard("Chosen", it) }

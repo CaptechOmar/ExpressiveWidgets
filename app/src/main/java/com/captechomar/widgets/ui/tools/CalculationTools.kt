@@ -55,7 +55,10 @@ private fun spanText(p: Period): String {
 @Composable
 private fun DateField(label: String, epochDay: Long?, onChange: (Long) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+    PillButton(
+        onClick = { open = true }, modifier = Modifier.fillMaxWidth(), height = 64.dp,
+        container = MaterialTheme.colorScheme.secondaryContainer, content = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
         Text(if (epochDay == null) "$label: pick a date" else "$label: ${LocalDate.ofEpochDay(epochDay).format(dateFormat)}")
     }
     if (open) {
