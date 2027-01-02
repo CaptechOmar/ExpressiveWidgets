@@ -74,10 +74,10 @@ import androidx.graphics.shapes.RoundedPolygon
 import com.captechomar.widgets.R
 import com.captechomar.widgets.ui.Container
 
-private const val FAVORITES = "favorites"
+internal const val FAVORITES = "favorites"
 
 /** A tool together with the category it lives in; [key] is how favorites and navigation refer to it. */
-private class Entry(val tool: Tool, val category: ToolCategory) {
+internal class Entry(val tool: Tool, val category: ToolCategory) {
     val key = "${category.id}/${tool.id}"
 }
 
@@ -89,6 +89,7 @@ private class Entry(val tool: Tool, val category: ToolCategory) {
 @Composable
 fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int = 0, wideLayout: Boolean = false, onMode: (Int) -> Unit) {
     val favorites = rememberFavorites()
+    val recents = rememberRecentTools()
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var toolKey by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -103,6 +104,9 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
             toolKey = null
         }
     }
+
+    val recentEntries = recents.items.mapNotNull { (k, time) -> everything.firstOrNull { it.key == k }?.let { it to time } }
+    LaunchedEffect(toolKey) { toolKey?.let { recents.record(it) } }
 
     val category = if (categoryId == FAVORITES) favoritesCategory.takeIf { favoriteEntries.isNotEmpty() } else ToolCategories.all.firstOrNull { it.id == categoryId }
     val rows = when {
@@ -206,6 +210,8 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
             cat, page, pageRows, favoriteEntries, favoritesCategory, favorites,
             { id -> if (id == null) { if (!committing) scope.launch { commitPop() } } else categoryId = id },
             { id -> if (id == null) { if (!committing) scope.launch { commitPop() } } else toolKey = id },
+            recents = recentEntries,
+            openRecent = { k -> categoryId = k.substringBefore('/'); toolKey = k },
         )
     }
 
@@ -239,6 +245,8 @@ fun ToolsTab(openTool: String? = null, onOpened: () -> Unit = {}, resetKey: Int 
                         { id -> splitGo(id, null, true) },
                         { id -> splitGo(categoryId, id, false) },
                         selectedKey = toolKey,
+                        recents = recentEntries,
+                        openRecent = { k -> splitGo(k.substringBefore('/'), k, true) },
                         adaptive = true,
                         singleColumn = toolOpen,
                     )
@@ -328,6 +336,8 @@ private fun ToolsPages(
     setCategory: (String?) -> Unit,
     setTool: (String?) -> Unit,
     selectedKey: String? = null,
+    recents: List<Pair<Entry, Long>> = emptyList(),
+    openRecent: (String) -> Unit = {},
     adaptive: Boolean = false,
     singleColumn: Boolean = false,
 ) {
@@ -375,13 +385,28 @@ private fun ToolsPages(
             category == null -> {
                 // a wide window (a tablet in landscape) has room for the greeting on one line
                 ToolsGreeting(oneLine = adaptive && !singleColumn, Modifier.pageItem(0))
+                var slot = 1
+                if (recents.isNotEmpty()) {
+                    SectionLabel("Recently used", Modifier.pageItem(slot++))
+                    RecentRow(recents, { openRecent(it.key) }, Modifier.pageItem(slot++))
+                }
+                SectionLabel("Categories", Modifier.pageItem(slot++))
+                val base = slot
                 val tiles = (if (favoriteEntries.isNotEmpty()) listOf(favoritesCategory) else emptyList()) + ToolCategories.all
-                tiles.chunked(tileCols).forEachIndexed { row, group ->
+                // with an odd number of categories the first one is wide and lists some of its tools
+                val wideFirst = tiles.size % 2 == 1
+                val rowsOfTiles = mutableListOf<List<Int>>()
+                var next = 0
+                if (wideFirst) { val n = (tileCols - 2).coerceAtLeast(0); rowsOfTiles += (0..n).toList(); next = n + 1 }
+                while (next < tiles.size) { val e = minOf(next + tileCols, tiles.size); rowsOfTiles += (next until e).toList(); next = e }
+                rowsOfTiles.forEach { group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        group.forEachIndexed { col, c ->
-                            CategoryTile(c, row * tileCols + col, Modifier.weight(1f).pageItem(1 + row * tileCols + col)) { setCategory(c.id) }
+                        group.forEach { idx ->
+                            val isWide = wideFirst && idx == 0
+                            CategoryCard(tiles[idx], idx, isWide, Modifier.weight(if (isWide) 2f.coerceAtMost(tileCols.toFloat()) else 1f).pageItem(base + idx)) { setCategory(tiles[idx].id) }
                         }
-                        repeat(tileCols - group.size) { Spacer(Modifier.weight(1f)) }
+                        val used = group.sumOf { if (wideFirst && it == 0) 2 else 1 }
+                        repeat((tileCols - used).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -424,20 +449,29 @@ private fun ToolsPages(
 
 private val MrsSheppards = FontFamily(Font(R.font.mrs_sheppards))
 
-/** The robot at the top of the Tools page with a greeting in handwriting: three lines, or one on a wide window. */
+/** The greeting in handwriting with the robot beside it: two lines, or one on a wide window. */
 @Composable
 private fun ToolsGreeting(oneLine: Boolean, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Image(painterResource(R.drawable.tools_robot), contentDescription = null, modifier = Modifier.size(110.dp))
-        Text(
-            if (oneLine) "Hello, What are you up to today?" else "Hello,\nWhat are you\nup to today?",
-            fontFamily = MrsSheppards, fontSize = 30.sp, lineHeight = 34.sp, color = MaterialTheme.colorScheme.onSurface,
-        )
+        if (oneLine) {
+            Text("Hello, What are you up to today?", fontFamily = MrsSheppards, fontSize = 30.sp, color = MaterialTheme.colorScheme.onSurface)
+        } else {
+            Column {
+                Text("Hello,", fontFamily = MrsSheppards, fontSize = 44.sp, lineHeight = 46.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("What are you up to today?", fontFamily = MrsSheppards, fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        ToolsRobot(Modifier.size(84.dp))
     }
+}
+
+@Composable
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(start = 8.dp, top = 4.dp))
 }
 
 @Composable
@@ -470,7 +504,7 @@ private val ROW_SHAPES: List<RoundedPolygon> = listOf(
 
 /** Six colour pairs so neighbouring tiles never match. */
 @Composable
-private fun pair(index: Int): Pair<Color, Color> {
+internal fun pair(index: Int): Pair<Color, Color> {
     val c = MaterialTheme.colorScheme
     return when (index % 6) {
         0 -> c.primaryContainer to c.onPrimaryContainer
@@ -479,29 +513,6 @@ private fun pair(index: Int): Pair<Color, Color> {
         3 -> c.primary to c.onPrimary
         4 -> c.tertiary to c.onTertiary
         else -> c.secondary to c.onSecondary
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CategoryTile(category: ToolCategory, index: Int, modifier: Modifier, onClick: () -> Unit) {
-    val fallback = pair(index)
-    // the colours of the weather tiles: Feels Like red, UV orange, Air Quality green and Pressure purple
-    val (bg, fg) = when (category.id) {
-        FAVORITES -> Color(0xFFE5494A) to Color(0xFF3D0A0B)
-        "everyday" -> Color(0xFFFF9F00) to Color(0xFF3B2400)
-        "health" -> Color(0xFF0C9180) to Color(0xFFD6FFF6)
-        "finance" -> Color(0xFF7C4DFF) to Color(0xFFF1E9FF)
-        else -> fallback
-    }
-    Box(
-        modifier.aspectRatio(1f).smoothShape(category.shape.toShape(), bg).clip(category.shape.toShape()).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(26.dp)) {
-            Icon(painterResource(category.iconRes), contentDescription = null, tint = fg, modifier = Modifier.size(40.dp))
-            Text(category.title, style = MaterialTheme.typography.titleMedium, color = fg, textAlign = TextAlign.Center, maxLines = 1)
-        }
     }
 }
 
